@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "QLDPCEnergyBarrier.presentation_transfer",
+    "QLDPCEnergyBarrier.col_weight_two_barrier",
+    "QLDPCEnergyBarrier.queue_differentiator",
+    "QLDPCEnergyBarrier.two_sided_expander_properties",
+    "QLDPCEnergyBarrier.classical_collapse",
+    "QLDPCEnergyBarrier.hgp_collapse",
+    "QLDPCEnergyBarrier.cycle_fibre_barrier",
+    "QLDPCEnergyBarrier.cycle_fibre_corollaries"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

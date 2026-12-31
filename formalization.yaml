@@ -1,0 +1,223 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Energy Barriers Depend on the Presentation: Queue-Layout Differentiators and Cycle-Fibre Bundles"
+  description: >-
+    Unconditional Lean 4 formalization of the four main pillars of "Energy
+    Barriers Depend on the Presentation: Queue-Layout Differentiators and
+    Cycle-Fibre Bundles": (1) the presentation transfer lemma under H' = M H
+    with colw(M) upper factor and colw(M^{-1}) lower factor, plus the
+    column-weight-two barrier bound Delta^max(H) <= 2; (2) the bidiagonal
+    queue-layout differentiator theorem (roww(M), colw(M) <= 2, invertible),
+    prefix-cut interval lemma, two-sided expander local testability and
+    connectedness, and classical barrier/soundness collapse for any abstract
+    q-queue one-sided bipartite expander (giving Delta^max <= 4 and soundness
+    <= 8/N at q = 2); (3) quantum hypergraph product one-sided (Z-sector)
+    barrier collapse under (M tensor M) H_X from Omega(N^{1/2}) to <= 4q
+    (<= 8 at q = 2) while preserving roww <= 16 and colw <= 4 d_max
+    (noting canonical X-barrier <= 2 already holds since colw(A^T) = 2);
+    and (4) cycle-fibre bundle hardest-logical barriers
+    Delta_B^max <= Delta_Z^max <= max(2, Delta_B^max + c_B) and symmetrically
+    for Delta_X^max, expanding-base lower bounds, the distance ceiling
+    K min(d_X, d_Z) <= N, and the self-correction no-go
+    min(Delta_X^min, Delta_Z^min) <= 2.
+    The explicit existence of infinite 2-queue max-degree-3 two-sided
+    bipartite expanders (Dujmovic, Sidiropoulos, and Wood, CJTCS 2016)
+    and the resulting concrete family instantiations (Hastings-Haah-O'Donnell
+    (2021), Panteleev-Kalachev LP(A, 1+x) (2022)) are documented in prose rather
+    than assumed as Lean axioms.
+  authors:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+
+classification:
+  arxiv:
+    - "quant-ph"
+    - "cs.IT"
+    - "math.CO"
+  msc2020:
+    - "81P70"
+    - "94B05"
+    - "05C48"
+    - "05C10"
+
+sources:
+  - title: "Energy Barriers Depend on the Presentation: Queue-Layout Differentiators and Cycle-Fibre Bundles"
+    authors:
+      - "Samuel Bevins"
+      - "Yunus Bidav"
+    type: "original-proof"
+    location: "manuscript/main.pdf"
+    relationship: "other"
+    note: >-
+      Original result presented jointly by this Lean 4 formalization and the
+      accompanying REVTeX 4.2 manuscript.
+  - title: "Layouts of expander graphs"
+    authors:
+      - "Vida Dujmovic"
+      - "Anastasios Sidiropoulos"
+      - "David R. Wood"
+    id: "arXiv:1501.05020"
+    type: "paper"
+    location: "https://arxiv.org/abs/1501.05020"
+    relationship: "background"
+    note: >-
+      CJTCS 2016, Article 1; supplies the explicit infinite family of 2-queue
+      bipartite expanders with maximum degree 3 cited in prose for Corollary 14
+      and the concrete instantiation of Theorem 17. Not assumed as a Lean axiom.
+  - title: "Energy barrier of hypergraph product codes"
+    authors:
+      - "Guangqi Zhao"
+      - "Andrew C. Doherty"
+      - "Isaac H. Kim"
+    id: "arXiv:2407.20526"
+    type: "paper"
+    location: "https://arxiv.org/abs/2407.20526"
+    relationship: "background"
+    note: >-
+      Phys. Rev. Lett. 134, 180601 (2025); computes hypergraph-product energy
+      barriers in canonical product generators.
+  - title: "Improved energy barrier in higher-dimensional hypergraph product codes"
+    authors:
+      - "Guangqi Zhao"
+    id: "arXiv:2506.19219"
+    type: "paper"
+    location: "https://arxiv.org/abs/2506.19219"
+    relationship: "background"
+    note: >-
+      Extends canonical-generator barrier bounds to higher-dimensional
+      hypergraph product codes.
+  - title: "Fiber bundle codes: Breaking the n^{1/2} polylog(n) barrier for quantum LDPC codes"
+    authors:
+      - "Matthew B. Hastings"
+      - "Jeongwan Haah"
+      - "Ryan O'Donnell"
+    id: "arXiv:2009.03921"
+    type: "paper"
+    location: "https://arxiv.org/abs/2009.03921"
+    relationship: "background"
+    note: >-
+      STOC 2021; pre-balanced fibre-bundle codes are cycle-fibre bundles with
+      full-row-rank base, giving X-barrier <= 2 in their natural presentation.
+  - title: "Quantum LDPC codes with almost linear minimum distance"
+    authors:
+      - "Pavel Panteleev"
+      - "Gleb Kalachev"
+    id: "arXiv:2012.04068"
+    type: "paper"
+    location: "https://arxiv.org/abs/2012.04068"
+    relationship: "background"
+    note: >-
+      IEEE Trans. Inf. Theory 68, 213 (2022); LP(A, 1+x) codes are cycle-fibre
+      bundles up to exchanging X and Z.
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Unconditionally formalizes all eight exported target theorems in Lean
+    v4.36.0 with Mathlib4 (commit fc4f59e5): presentation_transfer (Lemma 4),
+    col_weight_two_barrier (Prop. 5), queue_differentiator (Thm. 8 & Lem. 10),
+    two_sided_expander_properties (Lem. 12), classical_collapse (Lem. 11 &
+    Thm. 13), hgp_collapse (Lem. 16 & Thm. 17), cycle_fibre_barrier (Thm. 22),
+    and cycle_fibre_corollaries (Lem. 23 & Cor. 24). In hgp_collapse,
+    canonical Delta_X^min(H_Z) <= 2 already holds since colw(A^T) = 2
+    (Proposition 5), so Theorem 17 demonstrates one-sided (Z-sector) barrier
+    collapse. Outside Lean 4: the
+    explicit existence of 2-queue bipartite expanders from Bourgain-Yehudayoff
+    monotone expanders (Dujmovic-Sidiropoulos-Wood 2016) and the probabilistic
+    full-rank / O(log N) protograph properties of HHO (2021) and PK (2022).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4 Neon"
+      framework: "Antigravity multi-agent swarm"
+      tool_setup: >-
+        Multi-agent Lean 4 formalization and verification workflow using Lean
+        v4.36.0, Mathlib4, and REVTeX 4.2.
+      prompting_notes: >-
+        Assisted with proof simplification (elementary orthogonal-complement
+        Kunneth spanning, dual-bundle X-sector reduction, strong-induction
+        column-weight-two cycle extraction), Lean 4 proof engineering, and
+        manuscript-to-Lean alignment verification.
+  notes: >-
+    AI assistance is credited exclusively here and in README.md Acknowledgments,
+    never as human authorship.
+
+fidelity:
+  divergences: >-
+    No external axioms are introduced. Classical and quantum collapse theorems
+    are proved unconditionally for arbitrary abstract q-queue bipartite
+    expanders; the concrete q = 2, d_max = 3 instantiation cites
+    Dujmovic-Sidiropoulos-Wood (2016) in prose. Cycle-fibre twists are stated
+    for arbitrary CycleAut L (compatible vertex/edge permutations commuting
+    with the cycle boundary), strictly generalizing dihedral rotations and
+    reflections. Barriers are expressed via existential upper-bound and
+    universal lower-bound predicates (HasBarrierLe, HasBarrierGe,
+    HasBarrierGeR) to avoid sInf/sSup empty-set degeneracies. Hardest-logical
+    barriers are denoted Delta^max, Delta_Z^max, Delta_X^max, Delta_B^max, and
+    Delta_{B^T}^max in prose to distinguish them from standard minimum-logical
+    barriers Delta_Z^min and Delta_X^min. Exact 1-to-1
+    correspondence and bookkeeping bridges are documented in
+    docs/formalization.md and the Appendix of manuscript/main.tex.
+
+review:
+  status: "author-verified"
+  reviewers:
+    - "Samuel Bevins"
+    - "Yunus Bidav"
+  notes: >-
+    Verified against Challenge.lean and manuscript/main.tex; exact
+    build, axiom, forbidden-token, and line-ending checks recorded in CI and
+    scripts/verify_all.sh.
+
+alignment:
+  namespace: "QLDPCEnergyBarrier"
+  statements:
+    - source: "Lemma 4"
+      lean: "QLDPCEnergyBarrier.presentation_transfer"
+      module: "QLDPCEnergyBarrier.Basic"
+      status: "proved"
+    - source: "Proposition 5"
+      lean: "QLDPCEnergyBarrier.col_weight_two_barrier"
+      module: "QLDPCEnergyBarrier.Basic"
+      status: "proved"
+    - source: "Theorem 8 and Lemma 10"
+      lean: "QLDPCEnergyBarrier.queue_differentiator"
+      module: "QLDPCEnergyBarrier.QueueDiff"
+      status: "proved"
+    - source: "Lemma 12"
+      lean: "QLDPCEnergyBarrier.two_sided_expander_properties"
+      module: "QLDPCEnergyBarrier.ClassicalCollapse"
+      status: "proved"
+    - source: "Lemma 11 and Theorem 13"
+      lean: "QLDPCEnergyBarrier.classical_collapse"
+      module: "QLDPCEnergyBarrier.ClassicalCollapse"
+      status: "proved"
+    - source: "Lemma 16 and Theorem 17"
+      lean: "QLDPCEnergyBarrier.hgp_collapse"
+      module: "QLDPCEnergyBarrier.HGPCollapse"
+      status: "proved"
+    - source: "Theorem 22"
+      lean: "QLDPCEnergyBarrier.cycle_fibre_barrier"
+      module: "QLDPCEnergyBarrier.CycleFibre"
+      status: "proved"
+    - source: "Lemma 23 and Corollary 24"
+      lean: "QLDPCEnergyBarrier.cycle_fibre_corollaries"
+      module: "QLDPCEnergyBarrier.CycleFibre"
+      status: "proved"
+
+acknowledgements: >-
+  We thank the Mathlib4 community and the Lean FRO for open-source verification
+  infrastructure, and acknowledge the Gemini 4 Neon / Antigravity agent swarm
+  for assistance with proof simplification and Lean 4 formalization.

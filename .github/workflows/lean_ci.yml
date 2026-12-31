@@ -1,0 +1,82 @@
+name: Lean 4 Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lean-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Lean source headers, Challenge caps, and metadata
+        run: |
+          python -m pip install --quiet pyyaml
+          python3 scripts/check_lean_sources.py
+
+      - name: Free unused runner SDKs for proof export
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+
+      - name: Build Lean 4 formalization and replay with leanchecker
+        uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: true
+          build-args: ""
+          leanchecker: true
+          leanchecker-args: "-v --fresh QLDPCEnergyBarrier"
+          nanoda: false
+
+      - name: Check Spec/Challenge digests, forbidden declarations, axioms, and Rust nanoda
+        run: |
+          chmod +x scripts/verify_all.sh
+          ./scripts/verify_all.sh --skip-build --skip-leanchecker --require-nanoda
+
+  comparator-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate formalization.yaml, comparator.json, Lean headers, and Apache-2.0 LICENSE
+        run: |
+          python -m pip install --quiet pyyaml
+          python3 scripts/check_lean_sources.py
+          python3 - <<'PY'
+          import pathlib, sys
+          lic = pathlib.Path("LICENSE").read_text(encoding="utf-8")
+          for marker in ("Apache License", "Version 2.0, January 2004", "http://www.apache.org/licenses/"):
+              if marker not in lic:
+                  print(f"FAIL: LICENSE missing marker {marker!r}", file=sys.stderr)
+                  raise SystemExit(1)
+          print("PASS: LICENSE matches Apache-2.0 markers.")
+          PY
+
+      - name: Free unused runner SDKs
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+
+      - name: Set up Lean toolchain and Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          use-github-cache: true
+          build: false
+
+      - name: Install bubblewrap for lake comparator's sandbox
+        run: |
+          sudo apt-get update -qq >/dev/null
+          sudo apt-get install -y -qq bubblewrap >/dev/null
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Verify Solution against Challenge via lake comparator (Lean + con-ron + nanoda)
+        run: |
+          chmod +x scripts/verify_comparator.sh
+          ./scripts/verify_comparator.sh

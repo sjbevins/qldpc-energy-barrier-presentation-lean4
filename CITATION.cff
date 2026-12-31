@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+title: "Energy Barriers Depend on the Presentation: Queue-Layout Differentiators and Cycle-Fibre Bundles (Lean 4 Formalization)"
+message: "If you use this Lean 4 formalization or the accompanying manuscript, please cite the manuscript and repository."
+type: software
+authors:
+  - family-names: Bevins
+    given-names: Samuel
+    affiliation: "Department of Physics, William & Mary"
+  - family-names: Bidav
+    given-names: Yunus
+    affiliation: "Independent Researcher"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-30"
+repository-code: "https://github.com/sjbevins/qldpc-energy-barrier-presentation-lean4"
+url: "https://github.com/sjbevins/qldpc-energy-barrier-presentation-lean4"
+keywords:
+  - quantum error correction
+  - quantum LDPC codes
+  - energy barrier
+  - queue layouts
+  - hypergraph product codes
+  - cycle-fibre bundles
+  - Lean 4
+  - formal verification
+preferred-citation:
+  type: article
+  title: "Energy Barriers Depend on the Presentation: Queue-Layout Differentiators and Cycle-Fibre Bundles"
+  authors:
+    - family-names: Bevins
+      given-names: Samuel
+      affiliation: "Department of Physics, William & Mary"
+    - family-names: Bidav
+      given-names: Yunus
+      affiliation: "Independent Researcher"
+  year: 2026
+  notes: "Preprint bundled at manuscript/main.pdf."

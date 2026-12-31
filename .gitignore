@@ -1,0 +1,11 @@
+.lake/
+build/
+*.olean
+*.ilean
+*.trace
+*.export
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+Thumbs.db

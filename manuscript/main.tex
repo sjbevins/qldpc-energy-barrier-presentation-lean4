@@ -1,0 +1,634 @@
+\documentclass[aps,prx,10pt,twocolumn,superscriptaddress,longbibliography,floatfix]{revtex4-2}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\roww}{\operatorname{roww}}
+\newcommand{\colw}{\operatorname{colw}}
+\newcommand{\rowsp}{\operatorname{rowsp}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\id}{\mathbf{1}}
+\newcommand{\Ebar}{E}
+\newcommand{\Deltamax}{\Delta^{\max}}
+\newcommand{\DeltaB}{\Delta_{B}^{\max}}
+\newcommand{\DeltaBT}{\Delta_{B^{\mathsf{T}}}^{\max}}
+\newcommand{\DeltaZ}{\Delta_{Z}^{\max}}
+\newcommand{\DeltaX}{\Delta_{X}^{\max}}
+\newcommand{\DeltaZmin}{\Delta_{Z}^{\min}}
+\newcommand{\DeltaXmin}{\Delta_{X}^{\min}}
+
+\begin{document}
+
+\title{Energy Barriers Depend on the Presentation:\texorpdfstring{\\}{ }Queue-Layout Differentiators and Cycle-Fibre Bundles}
+
+\author{Samuel Bevins}
+\affiliation{Department of Physics, William \& Mary, Williamsburg, Virginia 23185, USA}
+
+\author{Yunus Bidav}
+\affiliation{Independent Researcher}
+
+\date{December 30, 2026}
+
+\begin{abstract}
+Energy barriers of classical and quantum Calderbank--Shor--Steane (CSS) codes depend on the chosen check matrix $H$, not solely the code space. We prove that this sensitivity persists under square, invertible, row- and column-sparse changes $H' = MH$: barriers grow by at most $\mathrm{colw}(M)$ and drop by at most $\mathrm{colw}(M^{-1})$, so lower bounds survive only when $M^{-1}$ is column-sparse. For $q$ linearly ordered check classes, the unit lower-bidiagonal queue differentiator $M = \bigoplus_{r=1}^q D_r$ is invertible with $\mathrm{roww}(M), \mathrm{colw}(M) \le 2$ and reduces every interval of violated checks to two spikes. On any connected $q$-queue bipartite $\varepsilon$-expander ($N = 2n$), $MH_G$ stays LDPC yet collapses the barrier from $\ge \varepsilon\lfloor n/2\rfloor$ to $\le 2q$ and soundness to $\le 4q/N$ ($\le 4$ and $\le 8/N$ at $q = 2$). In the self-hypergraph product ($N = \Theta(n^2)$), $(M \otimes M)H_X$ stays $(16, 4d_{\max})$-LDPC while collapsing every $Z$-logical from $\Omega(N^{1/2})$ to $\le 4q$ ($\le 8$ at $q = 2$; canonical $X$-barrier is already $\le 2$). Conversely, cycle-fibre bundles obey $\Delta_B^{\max} \le \Delta_Z^{\max} \le \max(2, \Delta_B^{\max} + c_B)$, symmetrically for $\Delta_X^{\max}$, $K\min(d_X, d_Z) \le N$, and the self-correction no-go $\min(\Delta_X^{\min}, \Delta_Z^{\min}) \le 2$. All four pillars are unconditionally formalized in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+When a classical or CSS stabilizer code is realized as the ground space of a commuting Hamiltonian $-\sum_i s_i$ built from a generating set $\{s_i\}$ of checks, its \emph{energy barrier} measures the minimum peak number of violated checks along any sequence of single-qubit flips implementing a logical operator. Energy barriers are the primary diagnostic of passive self-correction and thermal stability~\cite{BravyiTerhal2009,BravyiHaah2011,Michnicki2012,WilliamsonBaspin2024,LinWillsHsieh2023,GuEtAl2026,HongGuoLucas2025,RakovszkyKhemani2023}. For good quantum low-density parity-check (qLDPC) codes, macroscopic energy barriers are typically deduced from small-set (co)boundary expansion, local testability, or soundness of a chosen chain complex~\cite{RakovszkyKhemani2023,DinurEtAl2022,LeverrierZemor2022}.
+
+All of these quantities are properties of a \emph{presentation}---the parity-check matrix $H$ whose rows are the chosen generators---not merely of the code $\ker H$ or the stabilizer group $\rowsp H$. This qualitative fact is well known. Zhao, Doherty, and Kim explicitly remark that ``the energy barrier depends on the choice of the generating set''~\cite{ZhaoDohertyKim2025}. Rakovszky and Khemani observe that the one- and two-dimensional Ising models share the same repetition code under different check sets, yet only the latter orders thermally~\cite{RakovszkyKhemani2023}. In property testing, constraint testability is likewise sensitive to the chosen constraints~\cite{BenSassonEtAl2005}.
+
+What has remained unexamined is \emph{how mild} a generator change suffices to destroy a macroscopic barrier. In folklore examples (Example~\ref{ex:rep}), the row count changes, locality changes, or the transition matrix $M$ relating $H' = MH$ to $H$ is dense in both directions. Yet the elementary transfer inequality (Lemma~\ref{lem:transfer}) states that for $H' = MH$ with $M$ invertible,
+\begin{equation}
+  \colw(M^{-1})^{-1} E_H(z) \le E_{H'}(z) \le \colw(M)\, E_H(z).
+\end{equation}
+One might therefore hope that energy barriers are preserved up to constant factors whenever $M$ is merely sparse---justifying informal statements that a code ``has'' a linear barrier without specifying its generating set.
+
+Our first contribution refutes that hope in its strongest form: sparsity of $M$ alone confers no protection whatsoever; \emph{both} $M$ and $M^{-1}$ must have bounded column weight. The mechanism is unexpectedly simple. Given a check matrix whose rows are partitioned into $q$ linearly ordered classes, define the \emph{queue differentiator} $M = \bigoplus_{r=1}^q D_r$, where each $D_r$ is unit lower-bidiagonal (replacing consecutive checks $h_{r,i}$ with $h_{r,i-1} + h_{r,i}$). Then $M$ is invertible with $\roww(M), \colw(M) \le 2$, keeps $MH$ LDPC, and acts as a discrete derivative that turns any interval of violated checks into just two boundary spikes. When $H = H_G$ is the edge--vertex incidence matrix of a graph with a $q$-queue layout~\cite{HeathRosenberg1992,DujmovicSidiropoulosWood2016}, every prefix cut in layout order intersects each queue in a single interval, so sweeping vertices in layout order never violates more than $2q$ checks of $MH_G$.
+
+Instantiated on the explicit $2$-queue max-degree-$3$ bipartite expanders of Dujmovi\'c, Sidiropoulos, and Wood~\cite{DujmovicSidiropoulosWood2016}, the natural presentation $H_G$ is locally testable with linear barrier $\Theta(N)$, whereas $MH_G$ retains row weight $\le 4$, column weight $\le 6$, and the exact same code space, yet has barrier $\le 4$ and soundness $\le 8/N$. Taking the self-hypergraph product~\cite{TillichZemor2014} of this code with its transpose gives a quantum LDPC code on $N = \Theta(n^2)$ qubits. In the canonical product generators $H_X$, every nontrivial $Z$-logical has barrier $\ge \varepsilon\lfloor n/2\rfloor = \Omega(N^{1/2})$, matching the $Z$-sector scaling of Zhao, Doherty, and Kim's canonical hypergraph-product barrier theorem~\cite{ZhaoDohertyKim2025}. Under the square, invertible, sparse transformation $M \otimes M$ (which leaves the stabilizer group and CSS code completely unchanged and produces $(16, 12)$-LDPC generators), every $Z$-logical class collapses to barrier at most $8$. Because $\colw(A^{\mathsf{T}}) = 2$ already forces canonical $\DeltaXmin(H_Z) \le 2$ (Proposition~\ref{prop:colw2}), this collapse acts on a \emph{one-sided} ($Z$-sector) macroscopic quantum barrier; nevertheless, it shows that even single-sector barrier formulas such as Theorem~2 of Ref.~\cite{ZhaoDohertyKim2025} and its higher-dimensional extensions~\cite{Zhao2025} are rigorously statements about the \emph{canonical product generators}, not intrinsic invariants of the code.
+
+Our second contribution studies the same underlying mechanism---how one-dimensional, column-weight-$2$ structure forces $O(1)$ energy barriers---when it is \emph{intrinsic} to a natural presentation rather than engineered via a queue differentiator. We analyze \emph{cycle-fibre bundle codes}, subsuming both the pre-balanced fibre-bundle codes of Hastings, Haah, and O'Donnell~\cite{HastingsHaahODonnell2021} (rotation twists) and the lifted-product codes $\mathrm{LP}(A, 1+x)$ of Panteleev and Kalachev~\cite{PanteleevKalachev2022} (up to exchanging $X$ and $Z$). Using the same chain-map contraction engine (Lemma~\ref{lem:chainmap}) together with arc sliding on the cycle fibre $C_L$, we prove that the hardest-logical barriers satisfy
+\begin{align}
+  \DeltaB \le \DeltaZ &\le \max(2, \DeltaB + c_B), \\
+  \DeltaBT \le \DeltaX &\le \max(2, \DeltaBT + r_B),
+\end{align}
+where $c_B, r_B$ are the maximal bit and check degrees of the base Tanner graph. Whenever the base check matrix has full row rank (as holds with high probability for the random base codes of Ref.~\cite{HastingsHaahODonnell2021}), $\DeltaX \le 2$ in the natural presentation. For $\mathrm{LP}(A, 1+x)$ with protograph size $O(\log N)$~\cite{PanteleevKalachev2022}, both hardest-logical barriers are $O(\log N)$. Crucially, while $\DeltaZ$ and $\DeltaX$ can grow with the base code, every cycle-fibre bundle with $K \ge 1$ encoded qubits obeys both the elementary distance ceiling $K \min(d_X, d_Z) \le N$ and the unconditional self-correction no-go $\min(\DeltaXmin, \DeltaZmin) \le 2$: no cycle-fibre bundle code can have a macroscopic standard energy barrier in its natural presentation.
+
+\emph{Relation to prior work.} Energy barriers of geometrically local codes are constrained by spatial locality~\cite{BravyiTerhal2009,BravyiPoulinTerhal2010,BravyiHaah2011}, and larger barriers come from welding~\cite{Michnicki2012}, subdivision~\cite{LinWillsHsieh2023}, or layer codes~\cite{WilliamsonBaspin2024,GuEtAl2026}. Hypergraph-product and product-code barriers in canonical generators are analyzed in Refs.~\cite{ZhaoDohertyKim2025,Zhao2025,RakovszkyKhemani2024II}. Unlike quantum weight reduction~\cite{Hastings2016,Hastings2021}, which introduces ancilla qubits and alters the code, our transformations fix the qubits, the code space, and the number of checks. In parallel, Lu, Fu, and Liu define an intrinsic locality dimension by minimizing over generating sets~\cite{LuFuLiu2026}, and Lu and Ding study saturating intrinsic geometry constraints~\cite{LuDing2026}. To our knowledge, the link between queue layouts and energy barriers, the cycle-fibre barrier sandwich, and the unconditional dichotomy giving $K\min(d_X, d_Z) \le N$ and $\min(\DeltaXmin, \DeltaZmin) \le 2$ (consistent with Refs.~\cite{HastingsHaahODonnell2021,PanteleevKalachev2022,JeronimoEtAl2022,BreuckmannEberhardt2020}) have not appeared previously.
+
+\emph{Formal verification and proof alignment.} Following the strict alignment principle emphasized by Bastounis, Circelli, and Hansen~\cite{BastounisCircelliHansen2026}, all four abstract pillars (Sections~II--VI; see Appendix~\ref{app:lean}, Table~\ref{tab:correspondence} for the complete declaration mapping) are unconditionally formalized in Lean~4 (\texttt{v4.36.0}, Mathlib4 \texttt{fc4f59e5}) using the \emph{exact same} proof routes presented below, with sorry-free proofs and standard axioms only; the Lean~4 repository is available at \url{https://github.com/sjbevins/qldpc-energy-barrier-presentation-lean4}. To keep the proofs elementary and transparently aligned with the formalization, (i)~Proposition~\ref{prop:colw2} uses direct strong induction extracting a closed kernel cycle rather than invoking Veblen's theorem; (ii)~Lemma~\ref{lem:kunneth} uses a short orthogonal-complement argument instead of homological K\"unneth machinery; and (iii)~the $X$-sector of Theorem~\ref{thm:cfb} is deduced in one step by dualizing the base Tanner graph and negating fibre indices. The explicit existence of infinite $2$-queue bipartite expanders~\cite{DujmovicSidiropoulosWood2016} and the parameter bounds of Refs.~\cite{HastingsHaahODonnell2021,PanteleevKalachev2022} are cited in prose as external instantiations rather than postulated as Lean axioms. Table~\ref{tab:notation} summarizes our notation.
+
+\begin{table}[t]
+\caption{\label{tab:notation}Summary of notation. Corresponding Lean~4 identifiers appear in Appendix~\ref{app:lean} and \texttt{docs/formalization.md}.}
+\begin{ruledtabular}
+\begin{tabular}{@{}ll@{}}
+Symbol & Meaning \\
+\colrule
+$|v|$ & Hamming weight over $\F_2$ \\
+$\roww(H), \colw(H)$ & Max row and column weight \\
+$E_H(z), \Deltamax(H)$ & Barrier of $z$; $\max_{z \in \ker H} E_H(z)$ \\
+$E_{H_X}[z]$ & $\min_{z' \in z + \rowsp H_Z} E_{H_X}(z')$ \\
+$\DeltaZ, \DeltaZmin$ & Hardest / min nontrivial $Z$-barrier \\
+$d(e, \ker H), \rho(H)$ & Distance to code, soundness \\
+$D_r, M$ & Bidiagonal queue differentiator \\
+$D_r^{-1}, M^{-1}$ & Lower-triangular accumulator \\
+$H_G, \mathcal{Q}_r$ & Incidence matrix, $r$-th queue \\
+$\mathbf{1}_{V_t}$ & Prefix indicator $\{v : v < t\}$ \\
+$H_X, H_Z$ & Self-HGP check matrices \\
+$C_L, \partial, \delta$ & Cycle fibre, boundary, coboundary \\
+$\varphi_\kappa$ & Edge twist in $\mathrm{Aut}(C_L)$ \\
+$c_B, r_B, K$ & Base degrees, logical qubits \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\section{Setup and Elementary Lemmas}
+
+Before introducing the collapse and bundle constructions, we collect the minimal vocabulary needed for both sectors: Hamming-weight barriers over $\F_2$, concatenation of low-barrier paths, the two-sided transfer bound under $H' = MH$, a direct bound for column weight $2$, and the chain-map contraction lemma that drives every lower bound in the paper. All vectors and matrices are over $\F_2$. We write $|v|$ for Hamming weight, $e_i$ for the $i$-th unit vector, $\mathbf{1}_S$ for the indicator of $S$, and $\roww(M)$, $\colw(M)$ for maximal row and column weights.
+
+\begin{definition}[Classical energy barrier~\cite{BravyiTerhal2009,RakovszkyKhemani2023,ZhaoDohertyKim2025}]
+For $H \in \F_2^{m \times N}$, a \emph{single-flip path} from $y$ to $z$ is a finite list $y = y_0, y_1, \dots, y_T = z$ in $\F_2^N$ with $|y_t + y_{t-1}| = 1$ for all $1 \le t \le T$. The \emph{energy barrier} of $z \in \F_2^N$ with respect to $H$ is
+\begin{equation}
+  E_H(z) := \min_{\text{paths } 0 \to z}\; \max_{0 \le t \le T} |H y_t|.
+\end{equation}
+The \emph{hardest-codeword barrier} of $H$ is $\Deltamax(H) := \max_{z \in \ker H} E_H(z)$.
+\end{definition}
+
+Unlike the standard convention in Ref.~\cite{ZhaoDohertyKim2025} (where $\Delta$ denotes the minimum over nonzero codewords), we write $\Deltamax$ to distinguish hardest-codeword ($\max$) barriers from minimum-nontrivial ($\min$) barriers; for repetition codes ($\dim \ker H = 1$), both coincide. The \emph{distance to code} of $e \in \F_2^N$ is $d(e, \ker H) := \min_{c \in \ker H} |e + c|$, and the (unnormalized) \emph{soundness} of $H$ is $\rho(H) := \min_{e \notin \ker H} |He| / d(e, \ker H)$ (called \emph{locally testable} when bounded below by a positive constant). When $H$ has $m$ checks with $N \le m \le \frac{3}{2}N$ (as in Corollary~\ref{cor:explicit}), the normalized LTC soundness $(N/m)\rho(H)$ differs from $\rho(H)$ by at most a factor in $[2/3, 1]$, so the upper bound $\le 8/N$ holds under both conventions while the lower bound $\ge \varepsilon/4$ becomes $\ge \varepsilon/6$ normalized.
+
+Note that in the formalization (Appendix~\ref{app:lean}), upper bounds $E_H(z) \le B$ are stated existentially ($\exists$ path with peak $\le B$) and lower bounds $E_H(z) \ge B$ universally ($\forall$ path, $\exists$ vertex with syndrome $\ge B$), avoiding empty-set degeneracies of infima; since every $z \in \F_2^N$ admits a path from $0$ flipping coordinates of $\supp z$, both predicates are non-vacuous and together characterize $E_H(z) = B$.
+
+\begin{definition}[Quantum CSS barrier]
+Let $H_X \in \F_2^{m_X \times N}$ and $H_Z \in \F_2^{m_Z \times N}$ satisfy $H_X H_Z^{\mathsf{T}} = 0$. The logical $Z$-classes are cosets $[z] = z + \rowsp H_Z$ for $z \in \ker H_X$, and the number of encoded qubits is $K := \dim_{\F_2}(\ker H_X / \rowsp H_Z)$. The barrier of $[z]$ is $E_{H_X}[z] := \min_{z' \in [z]} E_{H_X}(z')$. We define the \emph{hardest-logical $Z$-barrier} $\DeltaZ(H_X) := \max_{[z]} E_{H_X}[z]$ and the \emph{minimum nontrivial $Z$-barrier} $\DeltaZmin(H_X) := \min_{[z] \neq 0} E_{H_X}[z]$ (when $K \ge 1$). The $X$-barriers $\DeltaX(H_Z)$ and $\DeltaXmin(H_Z)$ are defined symmetrically.
+\end{definition}
+
+Always $\DeltaZmin \le \DeltaZ$, so upper bounds on $\DeltaZ$ bound both quantities, while lower bounds on $\DeltaZmin$ bound both. The standard energy barrier of a code~\cite{BravyiTerhal2009,ZhaoDohertyKim2025} is $\min(\DeltaXmin, \DeltaZmin)$.
+
+\begin{lemma}[Concatenation, standard~\cite{ZhaoDohertyKim2025}]\label{lem:concat}
+If $z_1 \in \ker H$, then $E_H(z_1 + z_2) \le \max(E_H(z_1), E_H(z_2))$. Consequently, if $z_1, \dots, z_k \in \ker H$, then $E_H(\sum_{i=1}^k z_i) \le \max_i E_H(z_i)$, and $\Deltamax(H)$ is bounded by the maximum barrier over any spanning set of $\ker H$.
+\end{lemma}
+
+\begin{proof}
+Follow a path $0 \to z_1$ attaining $E_H(z_1)$, then follow $z_1 + y_t$ along a path $(y_t)$ from $0$ to $z_2$ attaining $E_H(z_2)$ (deleting the repeated vertex $z_1$). Since $Hz_1 = 0$, $|H(z_1 + y_t)| = |Hy_t|$ for all $t$. Induction gives the finite-sum statement.
+\end{proof}
+
+\begin{lemma}[Presentation transfer]\label{lem:transfer}
+Let $H' = MH$. Then $|H' e| \le \colw(M)|He|$ for every $e \in \F_2^N$, so $E_{H'}(z) \le \colw(M)\, E_H(z)$ and (for CSS codes with fixed $H_Z$) $E_{H'}[z] \le \colw(M)\, E_H[z]$. If $M$ is invertible with inverse $M^{-1}$, then $\ker H' = \ker H$, $\rowsp H' = \rowsp H$, $E_{H}(z) \le \colw(M^{-1})\, E_{H'}(z)$, and on every path $0 \to z'$ ($z' \in [z]$) there is a vertex $y$ with $E_H[z] \le \colw(M^{-1}) |H'y|$.
+\end{lemma}
+
+\begin{proof}
+The vector $M(He)$ is the sum of the columns of $M$ indexed by $\supp(He)$, so $|MHe| \le \colw(M)|He|$ by the triangle inequality. Applying this pointwise along an optimal path yields the upper bounds. When $M^{-1} M = M M^{-1} = I$, we have $H = M^{-1} H'$, giving the kernel and row-space equalities (via $(MH)^{\mathsf{T}} w = H^{\mathsf{T}}(M^{\mathsf{T}} w)$ and $H^{\mathsf{T}} v = (MH)^{\mathsf{T}}((M^{-1})^{\mathsf{T}} v)$) and the reverse inequality $|He| \le \colw(M^{-1})|H'e|$.
+\end{proof}
+
+Lemma~\ref{lem:transfer} is the sole general relation between barriers of two presentations; our queue differentiators show both extremes occur simultaneously ($\colw(M) \le 2$ while $\colw(M^{-1}) = \Omega(N)$).
+
+\begin{proposition}[Column weight two, folklore]\label{prop:colw2}
+If $\colw(H) \le 2$, then $\Deltamax(H) \le 2$. In particular, if $\rowsp H_X$ admits a generating set $H'_X$ with $\colw(H'_X) \le 2$, then $\DeltaZ(H'_X) \le 2$.
+\end{proposition}
+
+\begin{proof}
+Intuitively, each column of weight $2$ is an edge between two check vertices (and weight $1$ connects a check vertex to a sink $\infty$), so any $z \in \ker H$ is an Eulerian subgraph decomposing into closed trails of syndrome weight $\le 2$ (Veblen's theorem). To keep the proof completely elementary (matching our Lean~4 proof), we induct strongly on $|z|$. For $z = 0$ the claim is trivial. Otherwise pick $j_0 \in \supp z$ and initialize $y = e_{j_0}$, which satisfies $\supp y \subseteq \supp z$, $y \neq 0$, and $|Hy| \le \colw(H) \le 2$. While $Hy \neq 0$, pick any row $r$ with $(Hy)_r = 1$. Because $(Hz)_r = 0$ and $(Hy)_r = 1$, the vector $z + y$ satisfies $(H(z+y))_r = 1$ and has support $\supp z \setminus \supp y$, so there exists an unflipped column $j \in \supp z \setminus \supp y$ with $H_{r,j} = 1$. Flip $j$, setting $y' = y + e_j$. Since column $j$ has weight at most $2$, it touches $r$ (canceling the violation at $r$) and at most one other row $r'$; hence $|Hy'| \le |Hy| \le 2$, while $|y'|$ strictly increases inside $\supp z$. Thus the loop terminates at a nonzero $c \in \ker H$ with $\supp c \subseteq \supp z$ and $E_H(c) \le 2$. Then $z' = c + z \in \ker H$ satisfies $|z'| < |z|$, so $E_H(z') \le 2$ by the induction hypothesis, and Lemma~\ref{lem:concat} yields $E_H(z) \le 2$.
+\end{proof}
+
+\begin{example}[Repetition code, folklore]\label{ex:rep}
+Let $G = (V, E)$ be a connected graph with edge--vertex incidence matrix $H_G \in \F_2^{E \times V}$ (check $x_u + x_v$ per edge). Then $\ker H_G = \{0, \mathbf{1}_V\}$ and $|H_G \mathbf{1}_S| = |\partial S|$. Ordering $V = (v_1, \dots, v_n)$, the path matrix $P$ with checks $x_{v_i} + x_{v_{i+1}}$ generates the same code and satisfies $\Deltamax(P) = 1$ (flip in order). However, $P$ has $n - 1$ rows instead of $|E|$, and the transition matrices in both directions have unbounded column weight~\cite{RakovszkyKhemani2023}. Sections~\ref{sec:queue}--\ref{sec:quantum} achieve a comparable collapse via a \emph{square, invertible, row- and column-sparse} matrix $M$.
+\end{example}
+
+Every lower bound in this paper abstracts the standard path-projection contraction argument (cf.~\cite{ZhaoDohertyKim2025,HastingsHaahODonnell2021}) into a single $1$-Lipschitz chain-map lemma:
+
+\begin{lemma}[Chain-map lower bound]\label{lem:chainmap}
+Let $\F_2^{E_2} \xrightarrow{H_Z^{\mathsf{T}}} \F_2^{E_1} \xrightarrow{H_X} \F_2^{E_0}$ be a CSS complex ($H_X H_Z^{\mathsf{T}} = 0$) and $H \in \F_2^{B_0 \times B_1}$ a classical check matrix. Suppose linear maps $\pi_1 : \F_2^{E_1} \to \F_2^{B_1}$ and $\pi_0 : \F_2^{E_0} \to \F_2^{B_0}$ satisfy:
+\begin{equation}
+  \begin{tikzpicture}[baseline=(current bounding box.center), >=Stealth, node distance=1.6cm]
+    \node (e2) {$\F_2^{E_2}$};
+    \node[right=of e2] (e1) {$\F_2^{E_1}$};
+    \node[right=of e1] (e0) {$\F_2^{E_0}$};
+    \node[below=1.0cm of e2] (b2) {$0$};
+    \node[below=1.0cm of e1] (b1) {$\F_2^{B_1}$};
+    \node[below=1.0cm of e0] (b0) {$\F_2^{B_0}$};
+    \draw[->] (e2) -- node[above] {\footnotesize $H_Z^{\mathsf{T}}$} (e1);
+    \draw[->] (e1) -- node[above] {\footnotesize $H_X$} (e0);
+    \draw[->] (b2) -- (b1);
+    \draw[->] (b1) -- node[below] {\footnotesize $H$} (b0);
+    \draw[->] (e2) -- (b2);
+    \draw[->] (e1) -- node[left] {\footnotesize $\pi_1$} (b1);
+    \draw[->] (e0) -- node[right] {\footnotesize $\pi_0$} (b0);
+  \end{tikzpicture}
+  \label{eq:chainmap}
+\end{equation}
+namely (a)~$\pi_0 H_X = H \pi_1$ and $\pi_1 H_Z^{\mathsf{T}} = 0$; (b)~$|\pi_0 s| \le |s|$ for all $s$; and (c)~$|\pi_1 e_q| \le 1$ for every coordinate $q \in E_1$. Then for every $z \in \ker H_X$, we have $\pi_1 z \in \ker H$ and $E_{H_X}[z] \ge E_H(\pi_1 z)$.
+\end{lemma}
+
+\begin{proof}
+Let $0 = y_0, \dots, y_T = z' \in [z]$ be any single-flip path. By (a), $\pi_1 z' = \pi_1 z$ and $\pi_1 0 = 0$. By (c), $|\pi_1 y_t + \pi_1 y_{t-1}| = |\pi_1(y_t + y_{t-1})| \le 1$, so deleting consecutive duplicate entries from $(\pi_1 y_t)$ produces a valid single-flip path $0 \to \pi_1 z$ visiting a subset of $\{\pi_1 y_t\}$. By (a) and (b), $|H \pi_1 y_t| = |\pi_0 H_X y_t| \le |H_X y_t|$ for every $t$. Finally, $H \pi_1 z = \pi_0 H_X z = 0$.
+\end{proof}
+
+\section{Queue Differentiators and Prefix Cuts}\label{sec:queue}
+
+The intuition behind our collapse mechanism is elementary calculus over $\F_2$. A contiguous interval $\mathbf{1}_{[a, b)}$ of violated checks has length $b - a$, which may be linear in $N$. Applying the first-difference operator $(Dx)_i = x_i + x_{i-1}$ (with $x_{-1} = 0$, using $0$-indexing) cancels every interior pair $1 + 1 = 0$ and leaves only the two boundary spikes $e_a + e_b$ (with $e_b$ omitted if $b$ equals the class length). Doing this independently inside $q$ linearly ordered check classes keeps the matrix square, invertible, and of row and column weight at most $2$.
+
+\begin{theorem}[Queue differentiators]\label{thm:queue}
+Let $H$ have row weight $\le w$ and column weight $\le c$, with its rows partitioned into $q$ linearly ordered classes of lengths $m_1, \dots, m_q$. Let $D_r \in \F_2^{m_r \times m_r}$ be the unit lower-bidiagonal matrix with $(D_r)_{i,j} = 1$ iff $i = j$ or $i = j + 1$ ($0$-indexed), let $A_r \in \F_2^{m_r \times m_r}$ be the lower-triangular all-ones accumulator ($(A_r)_{i,j} = 1$ iff $j \le i$), and define $M := \bigoplus_{r=1}^q D_r$, $M^{-1} := \bigoplus_{r=1}^q A_r$, and $H' := MH$. Then:
+\begin{enumerate}
+  \item[(i)] $M M^{-1} = M^{-1} M = I$, so $\ker H' = \ker H$ and $\rowsp H' = \rowsp H$;
+  \item[(ii)] $\roww(M), \colw(M) \le 2$, $\roww(H') \le 2w$, and $\colw(H') \le 2c$;
+  \item[(iii)] if a vector $s$ restricts on each class $r$ to a sum of at most $p$ half-open intervals $\mathbf{1}_{[a, b)}$, then $|Ms| \le 2pq$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i)~On each block, $(D_r A_r)_{i,k} = \mathbf{1}_{k \le i} + \mathbf{1}_{k \le i-1}$ (second term absent for $i = 0$), which equals $1$ iff $k = i$. Similarly $(A_r D_r)_{i,k} = \sum_{j \le i} (\mathbf{1}_{j=k} + \mathbf{1}_{j=k+1}) = \mathbf{1}_{k=i}$ over $\F_2$ because for $k < i$ both $j = k$ and $j = k+1$ contribute. (ii)~Row $i$ of $D_r$ is supported on $\{i, i-1\}$ and column $j$ on $\{j, j+1\}$ (each of size $\le 2$). By Lemma~\ref{lem:transfer} applied to $H$ and $H^{\mathsf{T}}$, $\roww(MH) \le 2w$ and $\colw(MH) \le 2c$. (iii)~For an interval indicator $s = \mathbf{1}_{[a,b)}$, the value $(D_r s)_i = s_i + s_{i-1}$ vanishes whenever $i \notin \{a, b\}$ (since both $i$ and $i-1$ lie either inside or outside $[a,b)$). Thus $|D_r s| \le 2$. By linearity and the triangle inequality, a sum of $p$ intervals maps to weight $\le 2p$ per class, and summing over the $q$ classes gives $|Ms| \le 2pq$.
+\end{proof}
+
+Notice that the inverse $M^{-1}$ has column weights up to $\max_r m_r$; by Lemma~\ref{lem:transfer}, this density is unavoidable whenever a barrier collapses.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\footnotesize}]
+  % Colors: restrained APS palette
+  \definecolor{apsblue}{RGB}{31,90,138}
+  \definecolor{apsred}{RGB}{166,58,58}
+  \definecolor{apsslate}{RGB}{30,41,59}
+
+  % === Panel (a): 2-queue layout and prefix cut ===
+  \node[anchor=west, font=\small] at (-0.35, 2.72) {\textbf{(a)} Two-queue layout and prefix cut};
+  % Prefix region V_5
+  \fill[apsslate!6, rounded corners=3pt] (-0.42, -1.55) rectangle (4.50, 1.98);
+  \node[anchor=north west, apsslate!70, font=\scriptsize] at (-0.32, 1.92) {$V_5$};
+  % Cut line between v_5 (x=4) and v_6 (x=5)
+  \draw[densely dotted, thick, apsslate!80] (4.50, -1.55) -- (4.50, 2.02);
+  \node[above=1pt, fill=white, inner sep=1pt] at (4.50, 2.00) {prefix cut $\partial V_5$};
+
+  % Queue 1 arcs (upper, solid blue) — non-nested: (1,4), (3,7), (5,8), (6,10)
+  \draw[apsblue, line width=0.8pt] (0, 0) to[out=58, in=122, looseness=0.82] (3, 0);
+  \draw[apsblue, line width=1.65pt] (2, 0) to[out=58, in=122, looseness=0.84] (6, 0);
+  \draw[apsblue, line width=1.65pt] (4, 0) to[out=58, in=122, looseness=0.82] (7, 0);
+  \draw[apsblue, line width=0.8pt] (5, 0) to[out=58, in=122, looseness=0.82] (9, 0);
+
+  % Queue 2 arcs (lower, dashed red) — non-nested: (2,6), (4,7), (7,9)
+  \draw[apsred, line width=1.65pt, densely dashed] (1, 0) to[out=-56, in=-124, looseness=0.82] (5, 0);
+  \draw[apsred, line width=1.65pt, densely dashed] (3, 0) to[out=-56, in=-124, looseness=0.82] (6, 0);
+  \draw[apsred, line width=0.8pt, densely dashed] (6, 0) to[out=-56, in=-124, looseness=0.80] (8, 0);
+
+  % Vertices v_1..v_10 as opaque labeled circles drawn on top of arcs
+  \foreach \i in {1,...,5} {
+    \pgfmathsetmacro{\x}{\i - 1}
+    \node[circle, minimum size=13.5pt, inner sep=0pt, fill=apsslate, text=white, font=\scriptsize] at (\x, 0) {$v_{\i}$};
+  }
+  \foreach \i in {6,...,10} {
+    \pgfmathsetmacro{\x}{\i - 1}
+    \node[circle, minimum size=13.5pt, inner sep=0pt, fill=white, draw=apsslate, thick, text=apsslate, font=\scriptsize] at (\x, 0) {$v_{\i}$};
+  }
+
+  % Legend row under panel (a)
+  \draw[apsblue, line width=1.0pt] (0.15, -1.92) -- (0.85, -1.92);
+  \node[right=2pt, font=\scriptsize] at (0.85, -1.92) {$Q_1$ (no nesting)};
+  \draw[apsred, line width=1.0pt, densely dashed] (3.35, -1.92) -- (4.05, -1.92);
+  \node[right=2pt, font=\scriptsize] at (4.05, -1.92) {$Q_2$ (no nesting)};
+  \draw[apsslate, line width=1.65pt] (6.55, -1.92) -- (7.25, -1.92);
+  \node[right=2pt, font=\scriptsize] at (7.25, -1.92) {crosses $\partial V_5$};
+
+  % Vertical separator
+  \draw[apsslate!22, line width=0.6pt] (9.65, -2.05) -- (9.65, 2.82);
+
+  % === Panel (b): Bidiagonal differentiation strips ===
+  \node[anchor=west, font=\small] at (10.00, 2.72) {\textbf{(b)} Bidiagonal differentiation};
+
+  % Strip 1: Q_1 (4 checks)
+  \node[anchor=west, font=\scriptsize, apsblue] at (10.00, 1.90) {Syndrome $s|_{Q_1}$};
+  \node[anchor=west, font=\scriptsize, apsred] at (14.05, 1.90) {$D_1 s|_{Q_1}$};
+  \foreach \k/\v/\elbl/\fcol in {0/0/{(1,4)}/white, 1/1/{(3,7)}/apsblue!18, 2/1/{(5,8)}/apsblue!18, 3/0/{(6,10)}/white} {
+    \pgfmathsetmacro{\x}{10.00 + \k*0.80}
+    \fill[\fcol] (\x, 0.80) rectangle (\x+0.74, 1.38);
+    \draw[apsslate!70] (\x, 0.80) rectangle (\x+0.74, 1.38);
+    \node at (\x+0.37, 1.09) {\v};
+    \node[font=\scriptsize, apsslate!85] at (\x+0.37, 1.57) {\elbl};
+  }
+  \draw[->, thick, apsslate] (13.26, 1.09) -- node[above=1pt, font=\scriptsize] {$D_1$} (13.92, 1.09);
+  \foreach \k/\v/\fcol in {0/0/white, 1/1/apsred!18, 2/0/white, 3/1/apsred!18} {
+    \pgfmathsetmacro{\x}{14.05 + \k*0.80}
+    \fill[\fcol] (\x, 0.80) rectangle (\x+0.74, 1.38);
+    \draw[apsslate!70] (\x, 0.80) rectangle (\x+0.74, 1.38);
+    \node at (\x+0.37, 1.09) {\v};
+  }
+  \node[font=\scriptsize, apsslate!85] at (11.57, 0.55) {interval $[1,3)$};
+  \node[font=\scriptsize, apsred] at (15.62, 0.55) {spikes $e_1 + e_3$};
+
+  % Strip 2: Q_2 (3 checks)
+  \node[anchor=west, font=\scriptsize, apsred] at (10.00, -0.10) {Syndrome $s|_{Q_2}$};
+  \node[anchor=west, font=\scriptsize, apsred] at (14.05, -0.10) {$D_2 s|_{Q_2}$};
+  \foreach \k/\v/\elbl/\fcol in {0/1/{(2,6)}/apsred!14, 1/1/{(4,7)}/apsred!14, 2/0/{(7,9)}/white} {
+    \pgfmathsetmacro{\x}{10.00 + \k*0.80}
+    \fill[\fcol] (\x, -1.20) rectangle (\x+0.74, -0.62);
+    \draw[apsslate!70] (\x, -1.20) rectangle (\x+0.74, -0.62);
+    \node at (\x+0.37, -0.91) {\v};
+    \node[font=\scriptsize, apsslate!85] at (\x+0.37, -0.43) {\elbl};
+  }
+  \draw[->, thick, apsslate] (12.46, -0.91) -- node[above=1pt, font=\scriptsize] {$D_2$} (13.92, -0.91);
+  \foreach \k/\v/\fcol in {0/1/apsred!18, 1/0/white, 2/1/apsred!18} {
+    \pgfmathsetmacro{\x}{14.05 + \k*0.80}
+    \fill[\fcol] (\x, -1.20) rectangle (\x+0.74, -0.62);
+    \draw[apsslate!70] (\x, -1.20) rectangle (\x+0.74, -0.62);
+    \node at (\x+0.37, -0.91) {\v};
+  }
+  \node[font=\scriptsize, apsslate!85] at (11.17, -1.46) {interval $[0,2)$};
+  \node[font=\scriptsize, apsred] at (15.22, -1.46) {spikes $e_0 + e_2$};
+
+  \node[font=\scriptsize, apsslate!75, align=center] at (13.60, -1.92) {interior $1+1=0$ cancels; total weight $\le 2q$};
+\end{tikzpicture}
+\caption{\label{fig:queue}Queue layouts convert global prefix cuts into contiguous intervals that bidiagonal differentiation collapses to $O(1)$ boundary spikes. (a)~A $2$-queue layout with non-nested queues $Q_1$ (solid blue) and $Q_2$ (dashed red); bold edges cross the prefix cut $\partial V_5$. (b)~In lexicographic order, the crossing edges form contiguous intervals---$(v_3,v_7),(v_5,v_8)$ in $Q_1$ and $(v_2,v_6),(v_4,v_7)$ in $Q_2$ (Lemma~\ref{lem:cuts}). Applying $M = D_1 \oplus D_2$ cancels every interior pair and leaves at most two violated checks per queue (Theorem~\ref{thm:queue}). Vertices are $1$-indexed in (a) (and vertex pairs in (b)), whereas queue positions, intervals, and spike indices are $0$-indexed in (b).}
+\end{figure*}
+
+\begin{definition}[Queue layout~\cite{HeathRosenberg1992,DujmovicSidiropoulosWood2016}]
+A \emph{$q$-queue layout} of a loopless (multi)graph $G = (V, E)$ is a linear vertex ordering $v_0 < v_1 < \dots < v_{|V|-1}$ and a partition $E = Q_1 \sqcup \dots \sqcup Q_q$ such that no two edges $(a,b)$ and $(a',b')$ (with $a < b$, $a' < b'$) in the same queue $Q_r$ are strictly nested, i.e., we never have $a < a' < b' < b$. (Edges sharing an endpoint are permitted.) We order each queue $Q_r$ lexicographically by $(a, b)$, breaking ties among parallel edges arbitrarily.
+\end{definition}
+
+\begin{lemma}[Prefix cuts are intervals~\cite{HeathRosenberg1992}]\label{lem:cuts}
+For every $t \in \{0, \dots, |V|\}$ and every queue $Q_r$, the set of edges in $Q_r$ crossing the prefix cut $\partial V_t$ (where $V_t = \{v_i : i < t\}$) is a half-open interval of $Q_r$ under the lexicographic order. (This is an immediate FIFO property of queue layouts, proved explicitly here for multigraphs to match our Lean~4 formalization.)
+\end{lemma}
+
+\begin{proof}
+An edge $e = (a_e, b_e)$ with $a_e < b_e$ lies in $\partial V_t$ iff $a_e < t \le b_e$. It suffices to show convexity: if $e_i < e_k < e_j$ in $Q_r$ with $e_i, e_j \in \partial V_t$, then $e_k \in \partial V_t$. (Taking $[a, b)$ from the minimum to one past the maximum crossing edge then characterizes $\partial V_t \cap Q_r$, with $[0,0)$ if empty.) By lexicographic order, $a_i \le a_k \le a_j < t$. If $e_k \notin \partial V_t$, then $b_k < t \le b_i$. If $a_i < a_k$, then $a_i < a_k < b_k < b_i$, contradicting no-nesting; if $a_i = a_k$, lexicographic order forces $b_i \le b_k$, contradicting $b_k < b_i$.
+\end{proof}
+
+\section{A Linear Classical Barrier Collapses to Four}\label{sec:classical}
+
+To turn the queue differentiator into a sharp separation between sparse presentations of the same code, we take a classical code whose natural incidence checks expand on every balanced cut---forcing a linear energy barrier---yet whose underlying graph fits in a constant number of queues. Sweeping vertices in queue-layout order then visits only prefix cuts, collapsing the barrier to at most $2q$ (and to $4$ on explicit $2$-queue expanders) without sacrificing sparsity.
+
+Let $G = (V, E)$ be a balanced bipartite (multi)graph with sides $L, R$ of size $|L| = |R| = n \ge 2$ and maximum degree $d_{\max}$ (counted with multiplicity). Writing $N := |V| = 2n$ and $N(X)$ for the vertex neighborhood of $X$, we call $G$ a \emph{one-sided bipartite $\varepsilon$-expander} ($\varepsilon > 0$) if $|N(X)| \ge (1 + \varepsilon)|X|$ for all $X \subseteq L$ with $|X| \le n/2$, and \emph{two-sided} if the same holds for all $Y \subseteq R$ with $|Y| \le n/2$~\cite{DujmovicSidiropoulosWood2016}.
+
+Lemmas~\ref{lem:cuts-exp} and~\ref{lem:twosided} below are standard elementary consequences of bipartite vertex expansion (cf.~\cite{RakovszkyKhemani2023,BenSassonEtAl2005,DujmovicSidiropoulosWood2016}), included with explicit constants to match our Lean~4 formalization.
+
+\begin{lemma}[Balanced cuts]\label{lem:cuts-exp}
+If $G$ is a one-sided bipartite $\varepsilon$-expander, then $|H_G \mathbf{1}_S| = |\partial S| \ge \varepsilon \lfloor n/2 \rfloor$ for every $S \subseteq V$ with $|S| = n$.
+\end{lemma}
+
+\begin{proof}
+Set $a = |S \cap L|$ and $b = |S \cap R|$, so $a + b = n$, and let $k = \lfloor n/2 \rfloor$. If $a \le k$, then $|L \setminus S| = n - a \ge k$, so choose $X \subseteq L \setminus S$ with $|X| = k$. Since $N(X) \subseteq R$, we have $|N(X) \cap S| \ge |N(X)| - |R \setminus S| \ge (1+\varepsilon)k - a \ge \varepsilon k$. Each $w \in N(X) \cap S$ has a unique $R$-endpoint on some edge joining $X \subseteq V \setminus S$ to $w \in S$, yielding distinct edges in $\partial S$. If $a > k$, then $a \ge k$ and $b = n - a \le k$; choose $X \subseteq S \cap L$ with $|X| = k$. Then $|N(X) \setminus S| \ge |N(X)| - b \ge (1+\varepsilon)k - k = \varepsilon k$, again yielding distinct edges in $\partial S$.
+\end{proof}
+
+\begin{lemma}[Two-sided expansion implies local testability]\label{lem:twosided}
+If $G$ is a two-sided bipartite $\varepsilon$-expander ($n \ge 2$), then for every $e \in \F_2^V$,
+\begin{equation}
+  |H_G e| \ge \frac{\varepsilon}{4} \min(|e|,\, 2n - |e|).
+\end{equation}
+In particular, $\ker H_G = \{0, \mathbf{1}_V\}$ (so $G$ is connected).
+\end{lemma}
+
+\begin{proof}
+Replacing $e$ by its complement if $|e| > n$ (which preserves $H_G e$), let $S = \supp e$ with $|S| \le n$, and set $S_A = S \cap L$, $S_B = S \cap R$, $a = |S_A|$, $b = |S_B|$. Edges from $S_A$ to $R \setminus S$ and edges from $S_B$ to $L \setminus S$ are disjoint subsets of $\partial S$, giving $|\partial S| \ge |N(S_A) \setminus S_B| + |N(S_B) \setminus S_A|$. If $a, b \le n/2$, then $|\partial S| \ge ((1+\varepsilon)a - b) + ((1+\varepsilon)b - a) = \varepsilon|S| \ge (\varepsilon/4)|S|$. If $a > n/2$, then $b \le n - a \le \lfloor n/2 \rfloor \le a$; pick $X \subseteq S_A$ of size $\lfloor n/2 \rfloor$ to obtain $|\partial S| \ge |N(X) \setminus S_B| \ge \varepsilon\lfloor n/2 \rfloor \ge (\varepsilon/4)n \ge (\varepsilon/4)|S|$ (since $n \ge 2$ implies $4\lfloor n/2 \rfloor \ge n$). The case $b > n/2$ is symmetric. Finally, if $H_G v = 0$, then $\min(|v|, 2n - |v|) = 0$, forcing $v = 0$ or $v = \mathbf{1}_V$.
+\end{proof}
+
+\begin{theorem}[Classical collapse]\label{thm:class-collapse}
+Let $G = (V, E)$ be a balanced bipartite one-sided $\varepsilon$-expander ($n \ge 2$, $N = 2n$, max degree $d_{\max}$) admitting a $q$-queue layout with $\ker H_G = \{0, \mathbf{1}_V\}$. Order the rows of $H := H_G$ lexicographically by queue, and let $M$ be the differentiator of Theorem~\ref{thm:queue} and $H' := MH$. Then:
+\begin{enumerate}
+  \item[(a)] For every nonzero $z \in \ker H$ (i.e., $z = \mathbf{1}_V$), $E_H(z) \ge \varepsilon \lfloor n/2 \rfloor$.
+  \item[(b)] $M$ is invertible with $\roww(M), \colw(M) \le 2$; $H'$ satisfies $\roww(H') \le 4$, $\colw(H') \le 2d_{\max}$, $\ker H' = \ker H$, and $\Deltamax(H') \le 2q$.
+  \item[(c)] Every upper bound $c_{\mathrm{inv}} \ge \colw(M^{-1})$ satisfies $\varepsilon \lfloor n/2 \rfloor \le 2q\, c_{\mathrm{inv}}$.
+  \item[(d)] The prefix indicator $\mathbf{1}_{V_n}$ has distance $n = N/2$ to $\ker H$, syndrome weight $|H'\mathbf{1}_{V_n}| \le 2q$, and soundness ratio $|H'\mathbf{1}_{V_n}| / n \le 4q / N$ (hence $\rho(H') \le 4q/N$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a)~Every single-flip path $0 \to \mathbf{1}_V$ changes Hamming weight by $\pm 1$ per step, so it visits some $w = \mathbf{1}_S$ with $|S| = n$; Lemma~\ref{lem:cuts-exp} gives $|Hw| \ge \varepsilon\lfloor n/2\rfloor$. (b)~Since every row of $H_G$ has weight $2$ and every column weight $\le d_{\max}$, Theorem~\ref{thm:queue}(i)--(ii) give invertibility, $\ker H' = \ker H$, and the weight bounds. Flipping vertices in layout order traverses $\mathbf{1}_{V_0}, \mathbf{1}_{V_1}, \dots, \mathbf{1}_{V_{2n}}$ from $0$ to $\mathbf{1}_V$; by Lemma~\ref{lem:cuts} and Theorem~\ref{thm:queue}(iii) with $p = 1$, every intermediate syndrome has $|H'\mathbf{1}_{V_t}| \le 2q$. (c)~Evaluate Lemma~\ref{lem:transfer} on the path of~(b) against the lower bound of~(a). (d)~The vector $\mathbf{1}_{V_n}$ satisfies $\min(|\mathbf{1}_{V_n}|, 2n - |\mathbf{1}_{V_n}|) = n$, and $|H'\mathbf{1}_{V_n}| \le 2q$ gives $|H'\mathbf{1}_{V_n}|/n \le 2q/n = 4q/(2n)$.
+\end{proof}
+
+\begin{corollary}[Explicit family; prose instantiation]\label{cor:explicit}
+There exists an explicit infinite family of classical LDPC codes of blocklength $N \to \infty$ with check matrices $H$ of $\roww(H) = 2$, $\colw(H) \le 3$, local testability $|He| \ge (\varepsilon/4)\, d(e, \ker H)$ for a fixed $\varepsilon > 0$, and barrier $\Deltamax(H) = \Theta(N)$, together with square invertible matrices $M$ ($\roww(M), \colw(M) \le 2$) such that $MH$ has $\roww(MH) \le 4$, $\colw(MH) \le 6$, the same kernel, barrier $\Deltamax(MH) \le 4$, and soundness at most $8/N$ (both unnormalized and normalized, since $N \le m \le \frac{3}{2}N$).
+\end{corollary}
+
+\begin{proof}
+This instantiates Lemma~\ref{lem:twosided} and Theorem~\ref{thm:class-collapse} at $q = 2$, $d_{\max} = 3$ using Theorem~4 (and Section~6, Lemma~9) of Dujmovi\'c, Sidiropoulos, and Wood~\cite{DujmovicSidiropoulosWood2016}, which explicitly constructs an infinite family of $2$-queue, max-degree-$3$, two-sided bipartite $\varepsilon$-expanders from Bourgain--Yehudayoff monotone expanders~\cite{BourgainYehudayoff2013}. (This external graph-existence theorem is not formalized in Lean~4.) The upper half of $\Deltamax(H) = \Theta(N)$ follows from $\Deltamax(H) \le |E| \le 3n$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:class-collapse}(c) proves that collapsing a linear barrier to $O(1)$ via sparse $M$ forces $\colw(M^{-1}) = \Omega(N)$. Thus barrier invariance holds only when \emph{both} $\colw(M)$ and $\colw(M^{-1})$ are bounded; the same holds for soundness and local testability.
+\end{remark}
+
+\section{Quantum Hypergraph Product Collapse}\label{sec:quantum}
+
+The exact same mechanism carries over directly to quantum CSS codes via the hypergraph product. In the canonical generators $H_X = (A \otimes I_E, I_E \otimes A)$ of a self-product code on $N = \Theta(n^2)$ qubits, contracting an edge-space dual vector projects every nontrivial $Z$-logical onto the nonzero codeword $\mathbf{1}_V$ of $A$, inheriting the $\Omega(N^{1/2})$ barrier of Theorem~\ref{thm:class-collapse}(a). Yet applying the square, invertible, sparse tensor product $M \otimes M$ turns every canonical logical sweep into a rank-$1$ outer product of a differentiated prefix cut and a weight-$\le 2$ spike, collapsing all $Z$-barriers to at most $4q$ ($\le 8$ at $q = 2$).
+
+Let $G = (V, E)$, $A := H_G \in \F_2^{E \times V}$, $q$-queue layout, and differentiator $M$ be as in Theorem~\ref{thm:class-collapse}. Consider the self-hypergraph product~\cite{TillichZemor2014} of the two-term complex $\F_2^V \xrightarrow{A} \F_2^E$ with itself: qubits are indexed by $(V \times E) \sqcup (E \times V)$ ($N = 2|V||E|$), $X$-checks by $E \times E$, and $Z$-checks by $V \times V$, with
+\begin{equation}
+  H_X = \begin{pmatrix} A \otimes I_E & I_E \otimes A \end{pmatrix}, \qquad
+  H_Z^{\mathsf{T}} = \begin{pmatrix} I_V \otimes A^{\mathsf{T}} \\ A \otimes I_V \end{pmatrix}.
+\end{equation}
+Equivalently, writing a qubit vector as $z = (Z_1, Z_2)$ with $Z_1 \in \F_2^{V \times E}$ and $Z_2 \in \F_2^{E \times V}$, we have $H_X z = A Z_1 + Z_2 A^{\mathsf{T}} \in \F_2^{E \times E}$ and $H_Z^{\mathsf{T}} S = (S A^{\mathsf{T}}, A S)$ for $S \in \F_2^{V \times V}$, so $H_X H_Z^{\mathsf{T}} S = A S A^{\mathsf{T}} + A S A^{\mathsf{T}} = 0$. One-sided expansion on singletons $\{v\} \subseteq L$ forces $\deg(v) \ge 1 + \varepsilon > 1$, hence $\deg(v) \ge 2$, so $2n \le |E| \le d_{\max} n$ and $N = \Theta(n^2)$.
+
+The canonical $Z$-logical operators are $\mathbf{1}_V \otimes e_f$ (in block~1) and $e_f \otimes \mathbf{1}_V$ (in block~2) for $f \in E$. While their spanning property follows from the K\"unneth formula for hypergraph products~\cite{TillichZemor2014}, we give a self-contained elementary proof matching our Lean~4 formalization directly.
+
+\begin{lemma}[Canonical logical spanning]\label{lem:kunneth}
+Suppose $\ker A = \{0, \mathbf{1}_V\}$ and $V$ is nonempty. Every $z = (Z_1, Z_2) \in \ker H_X$ decomposes as
+\begin{equation}
+  Z_1 = S A^{\mathsf{T}} + \mathbf{1}_V u_1^{\mathsf{T}}, \qquad
+  Z_2 = A S + u_2 \mathbf{1}_V^{\mathsf{T}}
+\end{equation}
+for some $S \in \F_2^{V \times V}$ and $u_1, u_2 \in \F_2^E$.
+\end{lemma}
+
+\begin{proof}
+Fix any $v_0 \in V$. For every $y \in \ker A^{\mathsf{T}}$, multiplying $A Z_1 + Z_2 A^{\mathsf{T}} = 0$ on the right by $y$ gives $A(Z_1 y) = 0$. Since $\ker A = \{0, \mathbf{1}_V\}$, the vector $Z_1 y$ is constant and equals $(Z_1 y)_{v_0} \mathbf{1}_V$. Extending the linear functional $y \mapsto (Z_1 y)_{v_0}$ from $\ker A^{\mathsf{T}}$ to all of $\F_2^E$ yields $u_1 \in \F_2^E$ with $u_1^{\mathsf{T}} y = (Z_1 y)_{v_0}$ for all $y \in \ker A^{\mathsf{T}}$. Set $Z'_1 := Z_1 + \mathbf{1}_V u_1^{\mathsf{T}}$. Then every row of $Z'_1$ is orthogonal to $\ker A^{\mathsf{T}} = (\im A)^\perp$, hence lies in $\im A$ (by choosing a complement of $\im A$ in $\F_2^E$). Thus $Z'_1 = S A^{\mathsf{T}}$ for some $S \in \F_2^{V \times V}$, giving $Z_1 = S A^{\mathsf{T}} + \mathbf{1}_V u_1^{\mathsf{T}}$. Finally, since $A \mathbf{1}_V = 0$ and $A Z_1 + Z_2 A^{\mathsf{T}} = 0$, we obtain $(Z_2 + AS) A^{\mathsf{T}} = 0$, meaning every row of $Z_2 + AS$ lies in $\ker A = \{0, \mathbf{1}_V\}$. Defining $(u_2)_e := (Z_2 + AS)_{e, v_0}$ gives $Z_2 = AS + u_2 \mathbf{1}_V^{\mathsf{T}}$.
+\end{proof}
+
+\begin{theorem}[Quantum hypergraph product collapse]\label{thm:q-collapse}
+In the setting of Theorem~\ref{thm:class-collapse}, with $H_X, H_Z$ the canonical self-HGP checks and $H'_X := (M \otimes M) H_X$:
+\begin{enumerate}
+  \item[(a)] $H_X H_Z^{\mathsf{T}} = 0$, $2n \le |E| \le d_{\max} n$, and there exists at least one nontrivial $Z$-logical class. Every nontrivial $Z$-class satisfies $E_{H_X}[z] \ge \varepsilon \lfloor n/2 \rfloor = \Omega(N^{1/2})$.
+  \item[(b)] $M \otimes M$ is invertible (with inverse $M^{-1} \otimes M^{-1}$), so $H'_X H_Z^{\mathsf{T}} = 0$ and $\ker H'_X = \ker H_X$ (with $\rowsp H'_X = \rowsp H_X$). Moreover, $\roww(H'_X) \le 16$, $\colw(H'_X) \le 4 d_{\max}$, and $\DeltaZ(H'_X) \le 4q$.
+\end{enumerate}
+In particular, on the explicit $2$-queue max-degree-$3$ family of Corollary~\ref{cor:explicit}, the $Z$-barrier of every nontrivial class drops from $\Omega(N^{1/2})$ to at most $8$ while $H'_X$ remains $(16, 12)$-LDPC.
+\end{theorem}
+
+\begin{proof}
+(a)~Because $\dim \ker A = 1$ and $|E| \ge 2n = |V|$, rank--nullity gives $\dim \im A \le |V| - 1 < |E|$, so there exists $u \notin \im A$ and a dual vector $y \in \ker A^{\mathsf{T}}$ with $u^{\mathsf{T}} y = 1$; then $(\mathbf{1}_V u^{\mathsf{T}}, 0)$ is a nontrivial $Z$-logical. (This recovers the canonical $Z$-sector lower bound of Theorem~2 in Ref.~\cite{ZhaoDohertyKim2025}.) For any nontrivial $z = (Z_1, Z_2) \in \ker H_X$, apply Lemma~\ref{lem:kunneth} to write $z = H_Z^{\mathsf{T}} S + (\mathbf{1}_V u_1^{\mathsf{T}}, u_2 \mathbf{1}_V^{\mathsf{T}})$. If both $u_1 = A w_1$ and $u_2 = A w_2$, then using $A \mathbf{1}_V = 0$ we get $(\mathbf{1}_V u_1^{\mathsf{T}}, u_2 \mathbf{1}_V^{\mathsf{T}}) = H_Z^{\mathsf{T}}(\mathbf{1}_V w_1^{\mathsf{T}} + w_2 \mathbf{1}_V^{\mathsf{T}}) \in \rowsp H_Z$, contradiction. Thus $u_1 \notin \im A$ or $u_2 \notin \im A$. In the first case, pick $y \in \ker A^{\mathsf{T}}$ with $u_1^{\mathsf{T}} y = 1$ and define $\pi_1(Z_1, Z_2) := Z_1 y$ and $\pi_0(T) := T y$. Then $\pi_0 H_X(Z_1, Z_2) = A Z_1 y + Z_2 A^{\mathsf{T}} y = A \pi_1(Z_1, Z_2)$, $\pi_1 H_Z^{\mathsf{T}} S = S A^{\mathsf{T}} y = 0$, $|\pi_0 T| \le |T|$ (each nonzero entry of $Ty$ needs a nonzero row of $T$), each unit basis vector maps to $y_e e_v$ or $0$ (weight $\le 1$), and $\pi_1 z = (u_1^{\mathsf{T}} y)\mathbf{1}_V = \mathbf{1}_V$. Lemmas~\ref{lem:chainmap} and~\ref{lem:cuts-exp} (Theorem~\ref{thm:class-collapse}(a)) give $E_{H_X}[z] \ge E_A(\mathbf{1}_V) \ge \varepsilon\lfloor n/2\rfloor$. If instead $u_2 \notin \im A$, apply the mirror maps $\pi_1(Z_1, Z_2) := Z_2^{\mathsf{T}} y$ and $\pi_0(T) := T^{\mathsf{T}} y$.
+
+(b)~Invertibility of $M \otimes M$ follows from $(M \otimes M)(M^{-1} \otimes M^{-1}) = (MM^{-1}) \otimes (MM^{-1}) = I$. Writing $H'_X = ((MA) \otimes M,\; M \otimes (MA))$, since $\roww(MA) \le 4$, $\colw(MA) \le 2d_{\max}$, and $\roww(M), \colw(M) \le 2$, every row of $H'_X$ has weight at most $4 \cdot 2 + 2 \cdot 4 = 16$ and every column weight at most $(2d_{\max}) \cdot 2 = 4d_{\max}$. In matrix form, $H'_X(Z_1, Z_2) = M(AZ_1 + Z_2 A^{\mathsf{T}})M^{\mathsf{T}}$. For each canonical vector $\mathbf{1}_V \otimes e_f$, sweep the prefix path $z_t = (\mathbf{1}_{V_t} e_f^{\mathsf{T}}, 0)$: its syndrome is $(MA\mathbf{1}_{V_t})(Me_f)^{\mathsf{T}}$, whose Hamming weight equals $|MA\mathbf{1}_{V_t}| \cdot |Me_f| \le (2q) \cdot 2 = 4q$ by Theorem~\ref{thm:queue}(iii), Lemma~\ref{lem:cuts}, and $\colw(M) \le 2$. Symmetrically $E_{H'_X}(e_f \otimes \mathbf{1}_V) \le 4q$. By Lemma~\ref{lem:kunneth}, every $Z$-class contains a sum of canonical vectors, so Lemma~\ref{lem:concat} yields $\DeltaZ(H'_X) \le 4q$.
+\end{proof}
+
+\begin{remark}
+Because every row of $A = H_G$ has weight $2$, its transpose satisfies $\colw(A^{\mathsf{T}}) = 2$ and hence $\Deltamax(A^{\mathsf{T}}) \le 2$ by Proposition~\ref{prop:colw2}. Since $\dim \ker A^{\mathsf{T}} \ge n + 1 \ge 3$, for any nonzero cycle $c \in \ker A^{\mathsf{T}}$ and fixed $v \in V$, the vector $x = (0, c e_v^{\mathsf{T}}) \in \ker H_Z$ is a nontrivial $X$-logical (pairing nontrivially with $(0, e_f \mathbf{1}_V^{\mathsf{T}})$ for $f \in \supp c$), and lifting the weight-$\le 2$ sweep of Proposition~\ref{prop:colw2} via $x_t = (0, c_t e_v^{\mathsf{T}})$ keeps $|H_Z x_t| = |A^{\mathsf{T}} c_t| \le 2$. Thus $\DeltaXmin(H_Z) \le 2$ already holds in the canonical presentation $H_Z$. Theorem~2 of Zhao, Doherty, and Kim~\cite{ZhaoDohertyKim2025} characterizes each sector's canonical barrier in terms of the corresponding factor codes ($\DeltaZmin$ via $A$, $\DeltaXmin$ via $A^{\mathsf{T}}$; Ref.~\cite{Zhao2025} extends this to higher dimensions). Theorem~\ref{thm:q-collapse} therefore demonstrates presentation-dependent collapse of a macroscopic \emph{one-sided} ($Z$-sector) quantum barrier from $\Omega(N^{1/2})$ to $\le 8$: replacing $H_X$ by $(M \otimes M)H_X$ preserves the stabilizer group, logical qubits, distance, and LDPC property while destroying the $\Omega(N^{1/2})$ $Z$-barrier. Collapsing a code whose \emph{both} $X$- and $Z$-barriers are macroscopic remains open (Section~VII). (Note that $H'_X$ is not itself the $X$-check matrix of a hypergraph product.)
+\end{remark}
+
+\section{Cycle-Fibre Bundle Codes}\label{sec:cfb}
+
+The preceding sections engineered one-dimensional, column-weight-$2$ structure into an expanding code via a sparse invertible basis change aligned with a queue layout, shattering a macroscopic barrier. We now examine the complementary setting where one-dimensional cycle structure is \emph{intrinsically present} in the natural presentation of a prominent qLDPC family: cycle-fibre bundles. Geometrically, each check fibre carries a copy of the cycle graph $C_L$, so pairs of violated checks inside a single check fibre can slide toward each other and annihilate at zero extra energy cost. Consequently, the hardest-logical barrier tracks the base classical code up to the base degree---and collapses to at most $2$ whenever the corresponding base kernel vanishes---while the minimum nontrivial barrier $\min(\DeltaXmin, \DeltaZmin)$ never exceeds $2$.
+
+\subsection{Definitions and Duality}
+
+A \emph{base Tanner (multi)graph} has finite bit set $B_1$ ($n_B = |B_1|$), check set $B_0$ ($m_B = |B_0|$), and edge set $K_E$ with endpoints $\operatorname{src}(\kappa) \in B_1$, $\operatorname{dst}(\kappa) \in B_0$, maximal bit degree $c_B$, and maximal check degree $r_B$ (counted with multiplicity). Its check matrix $H_B \in \F_2^{B_0 \times B_1}$ counts edge multiplicities modulo $2$. We write $\DeltaB := \Deltamax(H_B)$ and $\DeltaBT := \Deltamax(H_B^{\mathsf{T}})$ (a trivial kernel has barrier $0$).
+
+The fibre is the cycle graph $C_L$ ($L \ge 3$) with vertex set $F_0 = \Z_L$ and edge set $F_1 = \Z_L$, where edge $g$ joins $g$ and $g + 1$. Its boundary matrix $\partial : \F_2^{F_1} \to \F_2^{F_0}$ satisfies $(\partial w)_f = w_f + w_{f-1}$, with $\ker \partial = \{0, \mathbf{1}_{F_1}\}$ and $\im \partial = \{v \in \F_2^{F_0} : \sum_f v_f = 0\}$ (witnessed by prefix sums $w_f = \sum_{j \le f} v_j$). Each base edge $\kappa$ carries a fibre automorphism $\varphi_\kappa = (\varphi_{\kappa,0}, \varphi_{\kappa,1})$ (compatible permutations of $F_0$ and $F_1$ satisfying $\partial_{\varphi_{\kappa,0}(f), \varphi_{\kappa,1}(g)} = \partial_{f,g}$, matching $\mathrm{Aut}(C_L) \cong D_L$, all dihedral rotations and reflections).
+
+The bundle chain complex has $E_2 = B_1 \times F_1$, $E_1 = (B_1 \times F_0) \sqcup (B_0 \times F_1)$, and $E_0 = B_0 \times F_0$ (so $N = (n_B + m_B)L$ qubits), with boundary maps (sums over edges incident to $b$):
+\begin{align}
+  \partial_1(b, f) &= \sum_{\kappa=(b,c)} (c, \varphi_{\kappa,0}(f)), \qquad
+  \partial_1(c, g) = (c, \partial g), \\
+  \partial_2(b, g) &= (b, \partial g) + \sum_{\kappa=(b,c)} (c, \varphi_{\kappa,1}(g)).
+\end{align}
+Taking $H_X = \partial_1$ and $H_Z^{\mathsf{T}} = \partial_2$, compatibility of each $\varphi_\kappa$ with $\partial$ yields $H_X H_Z^{\mathsf{T}} = 0$. For a $Z$-error $z = (z_b; w_c)$, the $X$-syndrome in fibre $c$ is
+\begin{equation}
+  s_c = \sum_{\kappa=(b,c)} \varphi_{\kappa,0}(z_b) + \partial w_c \in \F_2^{F_0}.
+  \label{eq:bundle-syn}
+\end{equation}
+Crucially, swapping $B_1 \leftrightarrow B_0$, reversing base edges, negating fibre coordinates ($f \mapsto -f$, $g \mapsto -g$), and replacing $\varphi_\kappa$ by the dual automorphism $\varphi_\kappa^\vee = (-\varphi_{\kappa,1}^{-1}(-\,\cdot\,),\, -\varphi_{\kappa,0}^{-1}(-\,\cdot\,))$ gives a dual cycle-fibre bundle over $H_B^{\mathsf{T}}$ whose $X$-checks coincide with $H_Z$ and whose $Z$-checks coincide with $H_X$ (since $\partial_{-g,-f} = \partial_{f,g}$). This dual bundle handles the entire $X$-sector with zero duplicated proof.
+
+Pre-balanced fibre-bundle codes of Hastings, Haah, and O'Donnell~\cite{HastingsHaahODonnell2021} are cycle-fibre bundles with rotation twists. The lifted products $\mathrm{LP}(A, 1+x)$ over $\F_2[x]/(x^L - 1)$ of Panteleev and Kalachev~\cite{PanteleevKalachev2022} (see also Ref.~\cite{BreuckmannEberhardt2020}) are also cycle-fibre bundles up to exchanging $X$ and $Z$.
+
+\subsection{Fibre Integration, Arc Sliding, Lifts, and Classes}
+
+First note the basic \emph{arc-sliding} lemma on $C_L$: given any $s \in \F_2^{F_0}$ with $|s| \ge 2$, choose $x \in \supp s$ and let $k_0 \in \{1, \dots, L-1\}$ be the least positive integer with $s_{x+k_0} = 1$. Flipping edges $x, x+1, \dots, x+k_0-1$ in order translates the violation from $x$ along the empty arc until it annihilates with $x + k_0$, keeping the syndrome weight $\le |s|$ throughout and ending at $|s| - 2$. Repeating reduces any $s$ to weight $\le 1$ without ever increasing $|s|$. Similarly, flipping all $L$ edges $0, 1, \dots, L-1$ of $C_L$ in order sweeps $0 \to \mathbf{1}_{F_1}$ with intermediate boundary $\{0, j\}$ of weight $\le 2$.
+
+\begin{lemma}[Fibre integration; cf.~\cite{HastingsHaahODonnell2021}, Def.~2.4]\label{lem:fibint}
+The linear maps $\pi_1(b, f) = b$, $\pi_1(c, g) = 0$, and $\pi_0(c, f) = c$ form a chain map from the bundle complex to $0 \to \F_2^{B_1} \xrightarrow{H_B} \F_2^{B_0}$ satisfying (a)--(c) of Lemma~\ref{lem:chainmap}.
+\end{lemma}
+
+\begin{proof}
+Since each $\varphi_{\kappa,0}$ is a bijection and $\sum_f (\partial w)_f = 0$, summing Eq.~\eqref{eq:bundle-syn} over $f \in F_0$ yields $\pi_0 H_X z = H_B \pi_1 z$. On generators of $\partial_2$, $\pi_1 \partial_2(b, g) = (\sum_f (\partial g)_f) b = 0$. Summing coordinates over a fibre cannot increase Hamming weight, and $\pi_1$ sends basis vectors to basis vectors or $0$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\footnotesize}]
+  \definecolor{apsblue}{RGB}{31,90,138}
+  \definecolor{apsred}{RGB}{166,58,58}
+  \definecolor{apsamber}{RGB}{180,83,9}
+  \definecolor{apsslate}{RGB}{51,65,85}
+
+  % Three fibres at x = 0, 3.15, 6.30 (fits cleanly inside 8.6 cm column; native scale=1.0)
+  % Bit fibres: dashed ring (edges are NOT qubits; qubits sit on solid vertex dots)
+  \fill[apsblue!5] (0, 0) ellipse (0.45 and 0.96);
+  \draw[apsblue!65, densely dashed, line width=0.8pt] (0, 0) ellipse (0.45 and 0.96);
+  \node[below=3pt] at (0, -0.98) {$\{\text{bit } b\} \times C_L$};
+
+  % Check fibre: solid thick ring (edges ARE qubits!)
+  \fill[apsred!4] (3.15, 0) ellipse (0.45 and 0.96);
+  \draw[apsred, line width=1.35pt] (3.15, 0) ellipse (0.45 and 0.96);
+  \node[below=3pt] at (3.15, -0.98) {$\{\text{check } c\} \times C_L$};
+
+  \fill[apsblue!5] (6.30, 0) ellipse (0.45 and 0.96);
+  \draw[apsblue!65, densely dashed, line width=0.8pt] (6.30, 0) ellipse (0.45 and 0.96);
+  \node[below=3pt] at (6.30, -0.98) {$\{\text{bit } b'\} \times C_L$};
+
+  % Highlighted arc-sliding inset on check fibre c (drawn before hollow dots)
+  \draw[apsamber, line width=2.6pt] ({3.15+0.45*cos(60)},{0.96*sin(60)})
+    arc[start angle=60, end angle=120, x radius=0.45, y radius=0.96];
+  \node[above=2pt, apsamber!90!black] at (3.15, 1.03) {slide \& annihilate};
+
+  % Vertices on bit fibres (qubits) and check fibre (X-checks)
+  \foreach \ang in {0,60,120,180,240,300} {
+    \fill[apsblue] ({0.45*cos(\ang)},{0.96*sin(\ang)}) circle (2.2pt);
+    \fill[apsblue] ({6.30+0.45*cos(\ang)},{0.96*sin(\ang)}) circle (2.2pt);
+    \fill[white, draw=apsred, line width=0.95pt] ({3.15+0.45*cos(\ang)},{0.96*sin(\ang)}) circle (2.3pt);
+  }
+  % Violated checks at endpoints of highlighted arc
+  \fill[apsred] ({3.15+0.45*cos(60)},{0.96*sin(60)}) circle (2.9pt);
+  \fill[apsred] ({3.15+0.45*cos(120)},{0.96*sin(120)}) circle (2.9pt);
+
+  % Vertex-to-vertex twist arrows (shorten keeps exact tips off dot rims)
+  \draw[->, line width=0.85pt, apsslate, shorten >=3.0pt, shorten <=2.6pt]
+    ({0.45*cos(0)},{0.96*sin(0)}) -- node[above=2pt, pos=0.48, fill=white, inner sep=0.8pt] {$\varphi_\kappa$}
+    ({3.15+0.45*cos(180)},{0.96*sin(180)});
+  \draw[->, line width=0.85pt, apsslate, shorten >=3.0pt, shorten <=2.6pt]
+    ({0.45*cos(300)},{0.96*sin(300)}) -- ({3.15+0.45*cos(240)},{0.96*sin(240)});
+  % Crossing pair on right depicts a nontrivial twist \varphi_{\kappa'}
+  \draw[->, line width=0.85pt, apsslate, shorten >=3.0pt, shorten <=2.6pt]
+    ({6.30+0.45*cos(180)},{0.96*sin(180)}) -- node[above=2pt, pos=0.38, fill=white, inner sep=0.8pt] {$\varphi_{\kappa'}$}
+    ({3.15+0.45*cos(300)},{0.96*sin(300)});
+  \draw[->, line width=0.85pt, apsslate, shorten >=3.0pt, shorten <=2.6pt]
+    ({6.30+0.45*cos(240)},{0.96*sin(240)}) -- ({3.15+0.45*cos(0)},{0.96*sin(0)});
+
+  % Two-row clean legend
+  \fill[apsblue] (0.05, -1.68) circle (2.2pt);
+  \node[right=3pt, font=\scriptsize] at (0.09, -1.68) {bit-fibre qubit (vertex)};
+  \draw[apsred, line width=1.35pt] (3.30, -1.68) -- (3.78, -1.68);
+  \node[right=3pt, font=\scriptsize] at (3.81, -1.68) {check-fibre qubit (edge)};
+  \fill[white, draw=apsred, line width=0.95pt] (0.05, -2.06) circle (2.3pt);
+  \node[right=3pt, font=\scriptsize] at (0.09, -2.06) {$X$-check (vertex)};
+  \draw[apsamber, line width=2.4pt] (3.30, -2.06) -- (3.78, -2.06);
+  \node[right=3pt, font=\scriptsize] at (3.81, -2.06) {edge flip (slide)};
+\end{tikzpicture}
+\caption{\label{fig:bundle}A cycle-fibre bundle over base edges $\kappa=(b,c)$ and $\kappa'=(b',c)$ carrying twists $\varphi_\kappa, \varphi_{\kappa'} \in \mathrm{Aut}(C_L)$. Solid dots (vertices over bits) and edge segments over checks carry qubits; hollow dots (vertices over checks) carry $X$-checks. Highlighted arc on $\{c\} \times C_L$: flipping consecutive fibre edges slides one violated $X$-check into the next, annihilating pairs without increasing total syndrome weight.}
+\end{figure}
+
+\begin{lemma}[Lifts]\label{lem:lifts}
+For every $v \in \F_2^{B_1}$, there exists $Z(v) = (z_b; w_c)$ with $z_b = v_b e_0$, $|s_c(Z(v))| = (H_B v)_c$ for all $c \in B_0$, and $\pi_1 Z(v) = v$. In particular, $u \in \ker H_B$ lifts to $Z(u) \in \ker H_X$.
+\end{lemma}
+
+\begin{proof}
+At each check $c$, set $P_c := \sum_{\kappa=(b,c)} v_b e_{\varphi_{\kappa,0}(0)}$. Then $\sum_f (P_c)_f = (H_B v)_c$. Applying arc sliding to $P_c$ yields $w_c \in \F_2^{F_1}$ such that $s_c = P_c + \partial w_c$ has weight $\le 1$ and the same parity $(H_B v)_c$, hence exact weight $(H_B v)_c$.
+\end{proof}
+
+\begin{lemma}[Homology classes; cf.~\cite{HastingsHaahODonnell2021}, Lemma~2.5]\label{lem:classes}
+Each fibre loop $\{c\} \times F_1$ lies in $\ker H_X$ with $E_{H_X}(\{c\} \times F_1) \le 2$. Moreover, every $z \in \ker H_X$ with $\pi_1 z = 0$ decomposes as $z = \sum_c \lambda_c (\{c\} \times F_1) + H_Z^{\mathsf{T}} v$ for some $\lambda \in \F_2^{B_0}$ and $v \in \F_2^{E_2}$.
+\end{lemma}
+
+\begin{proof}
+Because $\partial \mathbf{1}_{F_1} = 0$, each $\{c\} \times F_1$ lies in $\ker H_X$, and sweeping edges $0, \dots, L-1$ keeps $|s_c| \le 2$. If $\pi_1 z = 0$, every $z_b$ has even weight and thus equals $\partial g_b$ for some $g_b \in \F_2^{F_1}$. Adding $H_Z^{\mathsf{T}} g$ clears all $B_1 \times F_0$ coordinates while staying in $\ker H_X$. By Eq.~\eqref{eq:bundle-syn}, the remaining $w'_c$ satisfy $\partial w'_c = 0$, so $w'_c \in \{0, \mathbf{1}_{F_1}\}$ for every $c$.
+\end{proof}
+
+\subsection{The Barrier Theorem and Corollaries}
+
+The homological projection and class decomposition in Lemmas~\ref{lem:fibint} and~\ref{lem:classes} follow Ref.~\cite{HastingsHaahODonnell2021}, while the arc-sliding energy-barrier bounds (and lifts in Lemma~\ref{lem:lifts}) are new here.
+
+\begin{theorem}[Cycle-fibre bundle barriers]\label{thm:cfb}
+For every base Tanner graph, fibre length $L \ge 3$, and choice of twists, the hardest-logical barriers in the natural presentation satisfy
+\begin{align}
+  \DeltaB \le \DeltaZ &\le \max(2, \DeltaB + c_B), \\
+  \DeltaBT \le \DeltaX &\le \max(2, \DeltaBT + r_B).
+\end{align}
+If $\ker H_B = 0$ then $\DeltaZ \le 2$; if $\ker H_B^{\mathsf{T}} = 0$ then $\DeltaX \le 2$.
+\end{theorem}
+
+\begin{proof}
+\emph{Lower bound ($Z$-sector).} For any $u \in \ker H_B$, Lemma~\ref{lem:lifts} provides $z \in \ker H_X$ with $\pi_1 z = u$. Lemmas~\ref{lem:chainmap} and~\ref{lem:fibint} give $E_{H_X}[z] \ge E_{H_B}(u)$.
+
+\emph{Upper bound ($Z$-sector).} Fix $z \in \ker H_X$ and set $u = \pi_1 z \in \ker H_B$. Take a single-flip path $0 = v_0, \dots, v_T = u$ with $|H_B v_t| \le \DeltaB$. Inductively along $t$, we maintain a configuration $y$ with $y_b = (v_t)_b e_0$ and $|s_c(y)| \le 1$ for every $c$; parity then forces $|s_c(y)| = (H_B v_t)_c$, so $|H_X y| = |H_B v_t| \le \DeltaB$. When step $t \to t+1$ flips bit $b$, flip qubit $(b, 0)$. This toggles at most $c_B$ checks, raising total syndrome weight to at most $\DeltaB + c_B$. Then, sequentially for each $c \in B_0$, apply arc sliding to $s_c$ by flipping edges of $\{c\} \times F_1$. Each flip leaves all other check fibres unchanged and never increases $|s_c|$, reducing every $|s_c|$ back to $\le 1$ without exceeding total syndrome $\DeltaB + c_B$. At $t = T$, we reach $z^\star \in \ker H_X$ with $\pi_1 z^\star = u$ and $E_{H_X}(z^\star) \le \DeltaB + c_B$. Since $z + z^\star \in \ker H_X$ has $\pi_1(z + z^\star) = 0$, Lemma~\ref{lem:classes} writes $z = z^\star + \sum_c \lambda_c (\{c\} \times F_1) + H_Z^{\mathsf{T}} v$. Concatenating with the sweeps of cost $\le 2$ (Lemma~\ref{lem:concat}) yields $E_{H_X}[z] \le \max(2, \DeltaB + c_B)$. If $\ker H_B = 0$, then $u = 0$ and only the fibre-loop sweeps remain, giving $\DeltaZ \le 2$.
+
+\emph{$X$-sector.} Apply the $Z$-sector bounds to the dual cycle-fibre bundle over $H_B^{\mathsf{T}}$ (which exchanges $c_B \leftrightarrow r_B$ and $H_X \leftrightarrow H_Z$), and reindex back by the fibre-negating bijection.
+\end{proof}
+
+\begin{lemma}[Expanding bases, standard~\cite{RakovszkyKhemani2023,ZhaoDohertyKim2025}]\label{lem:exp-base}
+If $|H_B v| \ge \alpha |v|$ for all $v$ with $|v| \le \beta n_B$ (where $\alpha > 0$ and $\beta n_B \ge 1$), then every nonzero $u \in \ker H_B$ satisfies $E_{H_B}(u) \ge \alpha \lfloor \beta n_B \rfloor$.
+\end{lemma}
+
+\begin{proof}
+Every nonzero $u \in \ker H_B$ has $|u| > \beta n_B$, so any single-flip path $0 \to u$ visits a vector of weight $\lfloor \beta n_B \rfloor$, where $|H_B w| \ge \alpha \lfloor \beta n_B \rfloor$.
+\end{proof}
+
+\begin{corollary}[Consequences]\label{cor:cfb}
+For any cycle-fibre bundle with $L \ge 3$:
+\begin{enumerate}
+  \item[(a)] If $H_B$ has full row rank ($\ker H_B^{\mathsf{T}} = 0$), then $\DeltaX \le 2$. In particular (prose instantiation), the pre-balanced fibre-bundle codes of Ref.~\cite{HastingsHaahODonnell2021}---whose base check matrix has full rank with probability $1 - O(n^{-100})$---have $X$-barrier $\le 2$ in their natural presentation.
+  \item[(b)] Always $\DeltaZ \le \max(2, m_B + c_B)$ and $\DeltaX \le \max(2, n_B + r_B)$. In particular (prose instantiation), the lifted products $\mathrm{LP}(A, 1+x)$ of Theorem~1 in Ref.~\cite{PanteleevKalachev2022} have $n_B, m_B = O(\log N)$ and $c_B, r_B = O(1)$, so both hardest-logical barriers are $O(\log N)$ (and $\Theta(\log N)$ if the protograph or its transpose satisfies Lemma~\ref{lem:exp-base} with nonzero kernel).
+  \item[(c)] If $\DeltaB, \DeltaBT, c_B, r_B = O(1)$, both barriers are $O(1)$ for every choice of twists.
+  \item[(d)] If $K \ge 1$, then $K \le n_B + m_B$ and $K \min(d_X, d_Z) \le (n_B + m_B)L = N$.
+  \item[(e)] If $K \ge 1$, then $\min(\DeltaXmin, \DeltaZmin) \le 2$ in the natural presentation.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Part~(a) is immediate from Theorem~\ref{thm:cfb}, and part~(b) uses the trivial bound $|H_B v| \le m_B$ (and $|H_B^{\mathsf{T}} w| \le n_B$). Part~(c) follows immediately. For~(d) and~(e), pick a basis $b_1, \dots, b_d$ of $\ker H_B$ ($d \le n_B$) and lift each $b_i$ via Lemma~\ref{lem:lifts}. Given any $z \in \ker H_X$, expand $\pi_1 z = \sum_i \alpha_i b_i$; then $z + \sum_i \alpha_i Z(b_i) \in \ker H_X$ has $\pi_1 = 0$, so by Lemma~\ref{lem:classes} the $d + m_B$ classes $[Z(b_i)]$ and $[\{c\} \times F_1]$ span $\ker H_X / \rowsp H_Z$. Hence $K \le d + m_B \le n_B + m_B$.
+
+Now consider the $n_B$ vectors $x_b := \{b\} \times F_0$ (weight $L$). By duality with Lemma~\ref{lem:classes}, each $x_b$ lies in $\ker H_Z$ and admits a vertex-by-vertex sweep with $H_Z$-syndrome weight $\le 2$. If some $x_b \notin \rowsp H_X$, then $x_b$ is a nontrivial $X$-logical of weight $L$ and barrier $\le 2$, giving $d_X \le L$ and $\DeltaXmin \le 2$. Otherwise every $x_b \in \rowsp H_X$, so every $x_b$ is orthogonal to $\ker H_X$. For any $u \in \ker H_B$, evaluating $x_b \cdot Z(u) = \sum_f Z(u)_{b,f} = (\pi_1 Z(u))_b = u_b$ forces $u = 0$, i.e., $\ker H_B = 0$. By Lemma~\ref{lem:classes}, all $Z$-classes are then spanned by $[\{c\} \times F_1]$ (each of weight $L$ and barrier $\le 2$). Since $K \ge 1$, at least one $\{c\} \times F_1$ is nontrivial, yielding $d_Z \le L$ and $\DeltaZmin \le 2$. In both cases, $K \min(d_X, d_Z) \le (n_B + m_B)L = N$ and $\min(\DeltaXmin, \DeltaZmin) \le 2$.
+\end{proof}
+
+\begin{remark}
+Corollary~\ref{cor:cfb}(d) matches known cycle-fibre parameters: pre-balanced codes of Ref.~\cite{HastingsHaahODonnell2021} (which already note $d_X \le L$ for full-row-rank bases) achieve $K = \Theta(N^{1/2})$ and $d_X = \Omega(N^{1/2}/\operatorname{polylog} N)$, while Theorem~1 of Ref.~\cite{PanteleevKalachev2022} achieves $K = \Theta(\log N)$ and $d = \Theta(N/\log N)$. Corollary~\ref{cor:cfb}(d)--(e) proves both bounds unconditionally for arbitrary base graphs and compatible twists and establishes the $\min(\DeltaXmin, \DeltaZmin) \le 2$ barrier no-go. Distance balancing leaves the class of cycle-fibre bundles, reaching $K, d = \tilde{\Theta}(N^{3/5})$~\cite{HastingsHaahODonnell2021}. No cycle-fibre bundle can simultaneously have constant rate and diverging distance $\min(d_X, d_Z) \to \infty$.
+\end{remark}
+
+\section{Discussion}
+
+Sections~\ref{sec:queue}--\ref{sec:cfb} highlight a single unifying principle: one-dimensional, column-weight-$2$ structure forces $O(1)$ energy barriers, whether \emph{engineered} into an expanding code by a sparse invertible differentiator $M$ (Sections~\ref{sec:queue}--\ref{sec:quantum}) or \emph{intrinsically built in} via cycle fibres and arc sliding (Section~\ref{sec:cfb}). In the first direction, energy barriers, small-set expansion, and local testability are strictly properties of a \emph{presentation}, stable under invertible generator changes $M$ only when both $\colw(M)$ and $\colw(M^{-1})$ remain bounded. In the second direction, Corollary~\ref{cor:cfb}(e) gives a sharp self-correction no-go: no cycle-fibre bundle code (including pre-balanced codes~\cite{HastingsHaahODonnell2021} and $\mathrm{LP}(A, 1+x)$~\cite{PanteleevKalachev2022}) can have a macroscopic standard energy barrier $\min(\DeltaXmin, \DeltaZmin)$ in its natural presentation, even when its hardest-logical barriers $\DeltaZ, \DeltaX$ grow with the base code.
+
+Two open questions stand out. First, whether any asymptotically good qLDPC code~\cite{PanteleevKalachev2022Good,LeverrierZemor2022,DinurEtAl2022} admits a bounded-weight presentation with $O(1)$ barriers in \emph{both} sectors (or even whether a two-sided macroscopic barrier can be collapsed by a single sparse invertible $M$); the queue differentiator compresses one sweep family whose cuts are intervals, whereas killing $\Omega(N)$ independent logicals in both sectors requires simultaneous compression. Second, whether a presentation-independent barrier---defined by minimizing over all bounded-weight generating sets of the stabilizer group, analogous to the intrinsic locality dimension of Refs.~\cite{LuFuLiu2026,LuDing2026}---controls thermal memory lifetimes.
+
+\begin{acknowledgments}
+The authors thank the Mathlib4 community and the Lean FRO for open-source formal verification infrastructure.
+\end{acknowledgments}
+
+\appendix
+
+\section{Formalization Notes and Prose-to-Lean Correspondence}\label{app:lean}
+
+Every theorem and lemma of the four abstract pillars is formalized unconditionally in Lean~4 (\texttt{v4.36.0}, Mathlib4 commit \texttt{fc4f59e5}, \texttt{module} system, \texttt{autoImplicit = false}) in package \texttt{QLDPCEnergyBarrier}. Table~\ref{tab:correspondence} records the exact one-to-one mapping between this manuscript and the exported theorems; in the repository, \texttt{Challenge.lean} holds the standalone Mathlib-only definitions and unproved target statements, \texttt{Solution.lean} re-exports the proved theorems with zero \texttt{sorry}, and \texttt{comparator.json} configures the automated kernel checker verifying exact type equality between them.
+
+\begin{table*}[t]
+\caption{\label{tab:correspondence}One-to-one alignment between manuscript results and Lean~4 modules (all unconditional, zero \texttt{sorry}, axioms strictly within \texttt{[propext, Classical.choice, Quot.sound]}).}
+\begin{ruledtabular}
+\begin{tabular}{@{}lll@{}}
+Manuscript result & Lean declaration & Module(s) \\
+\colrule
+Lemma~\ref{lem:concat} (Concatenation) & \texttt{barrier\_concat} & \texttt{QLDPCEnergyBarrier.Basic} \\
+Lemma~\ref{lem:transfer} (Presentation transfer) & \texttt{presentation\_transfer} & \texttt{Basic}, \texttt{Main} \\
+Proposition~\ref{prop:colw2} (Column weight two) & \texttt{col\_weight\_two\_barrier} & \texttt{Basic}, \texttt{Main} \\
+Lemma~\ref{lem:chainmap} (Chain-map lower bound) & \texttt{chain\_map\_lower\_bound\_R} & \texttt{QLDPCEnergyBarrier.ChainMap} \\
+Theorem~\ref{thm:queue}, Lemma~\ref{lem:cuts} (Queue differentiators) & \texttt{queue\_differentiator} & \texttt{QueueDiff}, \texttt{Main} \\
+Lemma~\ref{lem:twosided} (Two-sided local testability) & \texttt{two\_sided\_expander\_properties} & \texttt{ClassicalCollapse}, \texttt{Main} \\
+Lemma~\ref{lem:cuts-exp}, Theorem~\ref{thm:class-collapse} (Classical collapse) & \texttt{classical\_collapse} & \texttt{ClassicalCollapse}, \texttt{Main} \\
+Lemma~\ref{lem:kunneth}, Theorem~\ref{thm:q-collapse} (HGP collapse) & \texttt{hgp\_collapse} & \texttt{HGPCollapse}, \texttt{Main} \\
+Lemmas~\ref{lem:fibint}--\ref{lem:classes}, Theorem~\ref{thm:cfb} (Cycle-fibre barriers) & \texttt{cycle\_fibre\_barrier} & \texttt{CycleFibre}, \texttt{Main} \\
+Lemma~\ref{lem:exp-base}, Corollary~\ref{cor:cfb} (Consequences) & \texttt{cycle\_fibre\_corollaries} & \texttt{CycleFibre}, \texttt{Main} \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\emph{Bookkeeping bridges.} Following Ref.~\cite{BastounisCircelliHansen2026}, we log every minor encoding choice between prose and Lean~4:
+\begin{enumerate}\raggedright
+  \item \emph{Min/max barriers vs.\ predicates:} \texttt{HasBarrierLe}, \texttt{HasBarrierGe}, and \texttt{HasBarrierGeR} avoid \texttt{sInf}/\texttt{sSup} empty-set defaults. Real thresholds are used for $\varepsilon\lfloor n/2\rfloor$ and $\alpha\lfloor \beta n_B\rfloor$ with \texttt{Nat.div}/\texttt{Nat.floor} cast to $\R$.
+  \item \emph{Multiplicative inverse bound:} Theorem~\ref{thm:class-collapse}(c) is formalized as $\varepsilon\lfloor n/2\rfloor \le c_{\mathrm{inv}} \cdot 2q$ (division-free).
+  \item \emph{Index types and Kronecker product:} Check classes use $\Sigma_{r : \mathrm{Fin}\, q} \mathrm{Fin}(m_r)$ (no \texttt{Fin}-flattening casts), cycles use $\Z_L$, and \texttt{kronMat} defines the Kronecker product directly in two lines to keep \texttt{Challenge.lean} minimal.
+  \item \emph{Half-open intervals and deduplication:} Empty sets are valid intervals $[0, 0)$. In Lemma~\ref{lem:chainmap}, \texttt{dedupAdj} removes consecutive equal entries after applying $\pi_1$.
+  \item \emph{Generalized twists and dual bundle:} \texttt{CycleAut L} accepts arbitrary pairs of permutations of $\Z_L$ commuting with $\partial$, strictly generalizing dihedral automorphisms. The $X$-sector of Theorem~\ref{thm:cfb} transports via \texttt{TannerBase.dual}, \texttt{CycleAut.dual}, and index negation $f \mapsto -f$, $g \mapsto -g$.
+  \item \emph{Non-vacuity witnesses:} \texttt{hgp\_collapse} explicitly proves existence of a nontrivial $Z$-logical; \texttt{cycle\_fibre\_corollaries} uses rank symmetry and \texttt{Nat.find} to prove existence of exact attained distances $d_X, d_Z$ whenever $K > 0$.
+  \item \emph{External prose instantiations:} Dujmovi\'c--Sidiropoulos--Wood~\cite{DujmovicSidiropoulosWood2016} (Corollary~\ref{cor:explicit} and the $q=2$ instantiation of Theorem~\ref{thm:q-collapse}), Hastings--Haah--O'Donnell~\cite{HastingsHaahODonnell2021} (Corollary~\ref{cor:cfb}(a)), and Panteleev--Kalachev~\cite{PanteleevKalachev2022} (Corollary~\ref{cor:cfb}(b)) are cited in prose and not assumed as Lean axioms.
+  \item \emph{Real coercion in Lemma~\ref{lem:twosided}:} The Lean expression \texttt{(min (vecWt e) (2 * n - vecWt e) : $\R$)} elaborates as $\min(|e|_{\R}, 2n_{\R} - |e|_{\R})$, which agrees identically with $\min(|e|, 2n - |e|)$ cast to $\R$ because $|e| \le 2n$.
+  \item \emph{Hardest-logical superscripts:} Prose writes $\Deltamax, \DeltaZ, \DeltaX, \DeltaB, \DeltaBT$ to distinguish hardest-logical ($\max$) barriers from standard minimum-logical ($\min$) barriers $\DeltaZmin, \DeltaXmin$, while internal Lean parameter names \texttt{$\Delta$B}, \texttt{$\Delta$BT} remain un-superscripted.
+\end{enumerate}
+
+\bibliography{references}
+
+\end{document}
